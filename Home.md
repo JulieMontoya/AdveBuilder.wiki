@@ -1,4 +1,36 @@
 AdveBuilder allows you to create text adventures for the BBC Micro, from an SQLite3 database on a Unix-like or Windows host.
 
+# Important Concepts
+
+## The Game Engine
+
+AdveBuilder provides a **game engine** which performs most of the functions of a text adventure: it handles the business of displaying room descriptions, listing available directions from a room, listing objects in a room, or _not_ doing any of the aforementioned if a room is indicated as being dark.  It can accept and parse a command, and can perform the following by itself: moving from room to room, repeating a description, examining objects, picking up and putting down objects and displaying the player's inventory.  It also provides functions to access the game state and display messages.  Stages are separated, with control returning to BASIC after each one is performed.  It is thus possible to interfere with the normal flow of events and implement complex logic where desired.
+
+The AdveBuilder game engine uses some of the special variables A%-Z%, which have fixed addresses in memory, to pass values to and from BASIC.  (The engine simply uses the addresses corresponding to these variables as its own workspace locations; BASIC will pick up the value stored there when the variable is read, and write a value there when the variable is changed.)
+
+## Rooms
+
+A **room* within the game refers to a specific, visitable location.  It may be outdoors, or it may be part of a much larger actual room; for instance, a long corridor within a game might have several game rooms along its length.  Rooms are linked by **exits**.  The AdveBuilder engine is aware of eight compass directions  (spelt out in full or abbreviated),  UP, DOWN and BACK.  The packing scheme used means there would be little to be saved by using just four directions.
+
+The player's current room is passed to BASIC through the variable `R%`.
+
+## Object Locations
+
+Every object within the game has a location.  Two locations have special meaning as follows:
++ Location 0 indicates that an object is being carried by the player.
++ Location 255 indicates that an object has been picked up by the player in darkness, and is unidentified.
+
+Other locations simply indicate rooms within the game.  An object may be "destroyed" by moving it to some location not corresponding to a real room that can be visited; room 254 was used in _Birthday Adventure_.
+
+After a room's description has been displayed, the objects present in that room should be listed.
+
+## Light and Dark
+
+Rooms may be illuminated, or they may be dark.  If the player is carrying an activated light source, or it is present in the room with the player, the room will be treated as though it were lit.  Otherwise, no description will be displayed besides a generic "It is dark" message.  Objects may be picked up in the dark using `TAKE` without a noun, but will not be identified except as "something picked up in the dark" until the player moves into the light.
+
+## Game State
+
+The **game state** is the collective name for a set of memory locations used to indicate the location of each object and also to indicate whether various important events have happened.  The **state registers** are either single bits, or whole bytes.  The bit registers are accessible to BASIC via a function `FNb(bit%)` which reads a game state bit, and procedures `PROCsb(bit%)` and `PROCcb(bit%)` which respectively set and clear a game state bit,  They may be referred to for short in the AdveBuilder documentation as **B0** - **B255**, but note that these will not be recognised by BeebAsm or BASIC.  The byte registers, and the locations of objects, are accessible to BASIC using the ? operator.  A byte register is read or written as `gsc?reg%`, gsc standing for "game state character" -- _character_ being chosen in preference to _byte_ for not beginning with the same letter as _bit_.  An object's location is read or written as `loc?obj%`.  Note that objects are numbered starting from 1.  loc?0 is special, and contains the total number of objects in the game plus one  (literally, the smallest number that is larger than any object number used in the game).  Byte registers may be referred to for short as **C0** - **C63**, and locations may be referred to for short as **L1**, **L2**, **L3** and so forth up to the number of objects in the game.
+
 
 
