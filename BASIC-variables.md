@@ -14,6 +14,8 @@ N%       | Noun  (last word from command, may be = M%).
 R%       | Current room.
 V%       | Verb  (first word from command).
 
+**Note that only the least significant byte is touched by the game engine  (except for I% where the least significant two bytes are used).**  It is recommended to set all these variables to zero when your game first loads.  Avoid trying to store values outside the range 0-255, or else the game engine might have a different idea than BASIC whether something is zero.
+
 `select_room` unpacks the room record corresponding to `R%` and stores the light status in `L%`, the exits in memory locations starting at `exits` and preloads the stream pointer with the room's description message.  
 
 `art_light` sets `L%` under the following circumstances:
