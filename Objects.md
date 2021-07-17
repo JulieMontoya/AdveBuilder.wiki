@@ -15,19 +15,27 @@ A _bi-state_ object exists in one of two states.  If the like-numbered game stat
 
 There are several stateful objects in _Birthday Adventure_.  The umbrella, the gas meter cupboard, the glowstick and the mother hen are all bi-state, as can be seen from the database:
 
-INSERT INTO objects VALUES(1,2,1,1,0,'an umbrella (folded)','There is a colourful umbrella here, folded up.',-1);
-INSERT INTO objects VALUES(2,254,1,0,0,'an umbrella (opened)','There is a colourful umbrella here, opened.',-1);
+```
+INSERT INTO objects VALUES(1,2,1,1,0,'an umbrella (folded)','There is a colourful umbrella here, folded up.',
+'It''s folded up, but it looks quite colourful.');
+INSERT INTO objects VALUES(2,254,1,0,0,'an umbrella (opened)','There is a colourful umbrella here, opened.',
+'It''s quite large and very colourful now it''s opened out.');
 
-INSERT INTO objects VALUES(5,1,0,1,0,'','There is a small cupboard here.',0);
-INSERT INTO objects VALUES(6,254,0,0,0,'','There is a small cupboard here with a gas meter inside it.',0);
+INSERT INTO objects VALUES(5,1,0,1,0,'','There is a small cupboard here.','');
+INSERT INTO objects VALUES(6,254,0,0,0,'','There is a small cupboard here with a gas meter inside it.','');
 
-INSERT INTO objects VALUES(9,6,1,1,0,'a small plastic tube','There is a small plastic tube here.',3);
-INSERT INTO objects VALUES(10,254,1,0,0,'a glowing glowstick','There is an activated glowstick glowing here.',0);
+INSERT INTO objects VALUES(9,6,1,1,0,'a small plastic tube','There is a small plastic tube here.',
+'The tube is made of soft translucent white plastic. It contains a liquid and a small glass vial.');
+INSERT INTO objects VALUES(10,254,1,0,0,'a glowing glowstick','There is an activated glowstick glowing here.',
+'It is giving off a yellowish glow.');
 
-INSERT INTO objects VALUES(11,8,0,1,0,'','There is a vicious-looking mother hen here!',7);
-INSERT INTO objects VALUES(12,254,0,0,0,'','There is a mother hen here, pecking at a bag of bird seed.',7);
+INSERT INTO objects VALUES(11,8,0,1,0,'','There is a vicious-looking mother hen here!','7');
+INSERT INTO objects VALUES(12,254,0,0,0,'','There is a mother hen here, pecking at a bag of bird seed.','7');
+```
 
 In each case, the surrogate object is given a non-existent starting room, so its description will never ordinarily appear.  The umbrella is _always_ referred to as object #1.  Game state bit 1 is used to indicate whether it will be described as folded or opened, and which message is displayed when it is `EXAMINE`d.  Game state bit 5 indicates whether the meter cupboard is open.  Game state bit 9 determines whether object 9 will be described as a plastic tube or an active glowstick, and game state bit 11 determines how the mother hen is described.
+
+Note that the `EXAMINE` message for the hen is just the number 7.  When the database is packed, this will be detected as numeric and packed as a reference to message 7.  The cupboard has no `EXAMINE` message, which will be packed as a reference to stock message 9.
 
 A _polystate_ object can exist in several states.  A polystate object has an associated _byte_ register in the game state are, which can indicate any object to be used as a surrogate.  For example, a game might contain a bottle which is initially full of milk, which must be used to solve one puzzle, and later refilled with water and used to solve another puzzle.  A programmer who is not averse to allowing players to stalemate themselves might also allow the bottle to be broken by careless play, and a _really_ evil programmer might want to make the glass shards fatal if picked up without gloves.  Whether players will forgive such brutality is dependent upon the quality of the puzzles and the text in the rest of the game ;)
 
