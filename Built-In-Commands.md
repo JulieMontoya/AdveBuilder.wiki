@@ -4,6 +4,8 @@ The game engine provides all the logic for simple movement and object manipulati
 
 This allows the BASIC program not only to implement commands beyond those built into the engine, but to interfere with the effects of built-in commands where necessary.  For example, there might be a location where objects `DROP`ped end up destroyed or possibly transported intact to another location.  Or there might be a particular exit such as a narrow doorway which becomes unavailable when carrying certain objects.
 
+The game state is updated when the command is actioned.  Calling `action_cmd` first checks the value of `E%`.  If this is not zero, then this indicates an error.  The corresponding stock message is displayed and control is passed back to BASIC.  If `E%` is zero and the command is recognised as a built-in one, then the desired changes are made to the game state.
+
 ## DIRECTIONS
 
 The direction commands recognised are `NORTH`, `NORTHEAST`, `EAST`, `SOUTHEAST`, `SOUTH`, `SOUTHWEST`, `WEST`, `NORTHWEST`, `UP`, `DOWN` and `BACK`, along with abbreviations `NE`, `SE`, `SW` and `NW` and synonyms `CLIMB` and `DESCEND`.
@@ -62,6 +64,10 @@ If the object is not in the room, `E%` is set to **NOT_HERE**.  If the object ca
 
 If no object is given, search for objects in the room which can be picked up; and either set `N%` to the first one found, or else set `E%` to **NOT_HERE**.
 
+### Action
+
+If the feasibility check failed and `E%` is non-zero, the stock message specified by `E%` is displayed and control returns to BASIC.  If `E%` is zero and `L%` is non-zero, the object specified by `N%` is moved to room 0  (carried by the player).  If `E%` is zero and `L%` is zero, the object specified is moved to room 255  (carried, but picked up in the dark and not identified).
+
 ## DROP
 
 Put down a named object.  Synonyms `LEAVE`, `PUTDOWN`.
@@ -69,6 +75,10 @@ Put down a named object.  Synonyms `LEAVE`, `PUTDOWN`.
 ### Check
 
 If the player is not  (knowingly; objects that were picked up in the dark are ignored here)  carrying the object, set `E%` to **NO_CARRY**.
+
+### Action
+
+Move the object specified by `N%` to room `R%`.
 
 ## SAVE
 
