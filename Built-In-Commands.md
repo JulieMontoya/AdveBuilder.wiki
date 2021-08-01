@@ -1,0 +1,107 @@
+# Built-In Commands
+
+The game engine provides all the logic for simple movement and object manipulation.  When a command is accepted and parsed, it is checked to see if it is a built-in command; and if so, a further rough feasibility check may be performed.  Control then returns to BASIC until the command is actioned.
+
+This allows the BASIC program not only to implement commands beyond those built into the engine, but to interfere with the effects of built-in commands where necessary.  For example, there might be a location where objects `DROP`ped end up destroyed or possibly transported intact to another location.  Or there might be a particular exit such as a narrow doorway which becomes unavailable when carrying certain objects.
+
+## DIRECTIONS
+
+The direction commands recognised are `NORTH`, `NORTHEAST`, `EAST`, `SOUTHEAST`, `SOUTH`, `SOUTHWEST`, `WEST`, `NORTHWEST`, `UP`, `DOWN` and `BACK`, along with abbreviations `NE`, `SE`, `SW` and `NW` and synonyms `CLIMB` and `DESCEND`.
+
+### Check
+
+The feasibility check consists of determining whether or not an exit is available in the selected direction, and if so setting `D%` and `K%` accordingly; otherwise, setting `E%` to **NO_EXIT**.
+
+### Action
+
+If the movement is permitted, the action consists of updating `prev_rm` from R%, and updating `R%` to match the destination.
+
+## LOOK
+
+Repeats the description of a room.
+
+### Check
+
+No check is required; `LOOK` is always available.
+
+### Action
+
+Set `show_desc` to force the description to be displayed at the next turn.
+
+## EXAMINE
+
+Displays a message corresponding to the player examining a named object, or the stock message **EXAM_0SPEC** if there is nothing interesting about the object.  Synonym `READ`.
+
+### Check
+
+If the object is not available  (i.e., neither carried nor in the room)  then `E%` is set to **NOT_HERE**.
+
+### Action
+
+The action consists of selecting and unpacking the object and displaying its `EXAMINE` message.  This is represented by its starting address, which may be defined as that of the stock message **EXAM_0SPEC** if the object is not interesting enough to examine.
+
+## INVENTORY
+
+Display a list of objects carried by the player.  Synonyms `CARRYING`, `LIST`.
+
+### Check
+
+No check is required; `INVENTORY` is always available.
+
+### Action
+
+Stock message **PRE_INV** is displayed.  Any objects whose location is 0  (carried)  are listed, indented and with the first letter capitalised for neatness.  If there are any objects in location 255  (picked up in darkness and unidentified)  the count of these is shown.  If there is nothing to display, stock message **INV_NONE** is displayed.
+
+## TAKE
+
+Pick up a named object; or if no object is specified, the first movable object, ordered by ID, in the room.  Synonyms `GET`, `PICKUP`.
+
+### Check
+
+If the object is not in the room, `E%` is set to **NOT_HERE**.  If the object cannot be carried, `E%` is set to **CANT_DO**.
+
+If no object is given, search for objects in the room which can be picked up; and either set `N%` to the first one found, or else set `E%` to **NOT_HERE**.
+
+## DROP
+
+Put down a named object.  Synonyms `LEAVE`, `PUTDOWN`.
+
+### Check
+
+If the player is not  (knowingly; objects that were picked up in the dark are ignored here)  carrying the object, set `E%` to **NO_CARRY**.
+
+## SAVE
+
+Save the complete state of the game to disc in a manner that can be restored later.
+
+### Check
+
+No check is required; `SAVE` is always available.
+
+### Action
+
+The current and previous rooms `R%` and `prev_rm` are stored in the game state area and a parameter block set up for `OSFILE`.  If the command has more than one word, the last word is treated as a filename; otherwise, a default filename is used.  A call is made to `OSFILE &00` to save the game state area.
+
+## RESTORE
+
+Restore a previously-saved game state and resume play from that position.
+
+### Check
+
+No check is required; `RESTORE` is always available.
+
+### Action
+
+A parameter block is set up for `OSFILE`.  If the command has more than one word, the last word is treated as a filename; otherwise, a default filename is used.  A call is made to `OSFILE &FF` to load the game state area, `R%` and `prev_rm` are read back from the game state area and `show_desc` is set to force a description to be displayed on the next turn.
+
+## RESTART
+
+Abandon all progress and restart a game from the beginning.
+
+### Check
+
+No check is required; `RESTART` is always available.
+
+### Action
+
+The game state is initialised as for a new game, including displaying the stock message **WELCOME** and forcing the description to be displayed.
