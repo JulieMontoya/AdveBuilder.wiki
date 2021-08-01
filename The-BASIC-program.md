@@ -1,0 +1,142 @@
+# The BASIC Program
+
+The actual logic for the puzzles in the game is provided by a BASIC program.  The program makes calls to subroutines in the game engine which perform all the mundane aspects -- selecting a room, overriding its dark status if the player is carrying an active light source, displaying its description, listing the available exits, listing objects in the room, accepting commands, performing simple movement and and object manipulation and displaying error messages.
+
+
+
+For example, mending a pipe might require you to have chewed a piece of chewing gum and be carrying the used gum and a roll of duct tape.  Your program needs to check the variables `V%` and `N%` and, **IF** they correspond to `MEND PIPE` **AND** `R%` indicates that the player is in the room with the leaking pipe **AND** the game state flags indicate that the gum has been chewed **AND** the chewed gum is available **AND** the duct tape is available, **THEN** update the game state to indicate that the pipe has been mended and display a message indicating that the command was successful.
+
+In _Birthday Adventure_, the player can `EXAMINE` the gas meter inside the cupboard for a clue how to proceed, and the detail will be dependent upon a game state bit. We can use the following code to handle the command EXAMINE METER:
+```
+ 1160IFV%=13ANDN%=6ANDR%=1ANDFNb(7)=0ANDFNb(5)PROCm(18):E%=0:V%=0
+ 1170IFV%=13ANDN%=6ANDR%=1ANDFNb(7)<>0ANDFNb(5)PROCm(19):E%=0:V%=0
+```
+This looks a little complicated because the BASIC has been written compactly, as though it were important to save every byte ..... because it will get that way. Line 1160 can be broken down as follows, writing it with plenty of whitespace as one might do on a modern system with plenty of memory:
+
+```
+1160 IF V% = 13
+        AND N% = 6
+        AND R% = 1
+        AND FNb(7) = 0
+        AND FNb(5)
+     THEN PROCm(18)
+        : E% = 0
+        : V% = 0
+```
+
+**IF** the verb is 13 (`EXAMINE`), **AND** the noun is 6 (`METER`), **AND** the player is in room 1, **AND** game state bit **B7** is zero (`FNb(bit%)` is a function which returns `TRUE` if a game state bit is set, or `FALSE` if it is clear.  **B7** being zero indicates that the coin has not yet been inserted into the meter; it will be changed to 1 when the coin is inserted), **AND** **B5** (which indicates that the cupboard has been opened) is not zero, **THEN** display message #18 (`PROCm(msg%)` is a PROCedure which displays a given numbered message), set the error state to 0 (no error) and set the verb to 0 to override the original `EXAMINE` command (the engine would otherwise display the message "You see nothing out of the ordinary", which is the stock response to `EXAMINE` if no message is specified for an object).
+
+
+### init_game
+
+On return, the welcome message has been displayed, all objects are in their initial locations and all game state registers contain 0.
+
+### select_room
+
+On return, the database record for the current room has been unpacked and its light status and the destinations for each direction are stored in well-known memory locations.
+
+At this stage, the exits have not yet been displayed; so we can modify their availability or destination, if applicable.  For example, in a study, we might check the game state to see if a bookcase has been moved; and if so, open an exit leading to a secret passage.
+
+### art_light
+
+On return, the light status will be upgraded to "light" if, according to the game state, the light source is active and either carried, or present in the room with the player.  
+
+Depending on the exact details of your game, this logic may not be sufficient; for example, there may be more than one object that can be used as a light source, or there might be several rooms which change from dark to light when a generator is started or a fuse mended.  You can omit the call to it altogether, or supplement it with your own logic to set L% when desired. 
+
+### disp_desc
+
+This displays either the room's description or the stock message **DARK**, if required.
+
+### disp_exits
+
+This lists the available exits.  You do not need to call it if your description text already includes details of the available exits.  
+
+### list_objects
+
+This lists the objects in the room.
+
+### get_cmd
+
+This accepts a command and sets some BASIC variables to indicate what the command was and, if it is a built-in one, whether it will be successful or fail.  However, the game state has _not_ yet been updated to reflect the effect of the command.
+
+It is thus possible for the BASIC program to tamper with a built-in command.  For instance, catching an animal might depend on the player carrying, or not carrying, a particular object.  
+
+This is also where the bulk of the puzzle logic is likely to occur.
+
+### action_cmd
+
+This actually performs the action according to a built-in command, or displays an error message if the command is not successful.
+
+
+```
+   10MODE7
+   20D%=0:E%=0:I%=0:K%=0:L%=0:M%=0:N%=0:R%=0:V%=0
+   30HIMEM=&4900
+   40*L.M.ABENGIN
+   50*L.D.BIRTHDY
+   60*K.1HELP|M
+   70*K.2INV|M
+   80*K.3TAKE|M
+   90*K.4BACK|M
+  100stream_ptr=&70
+  110cmdbuf=&900
+  120loc=&5B80
+  130exits=&5F42
+  140prev_rm=&5F50
+  150get_state_bit=&5FD0
+  160clear_state_bit=&5FD3
+  170set_state_bit=&5FD6
+  180select_msg=&5FD9
+  190select_sysmsg=&5FDC
+  200test_avail=&5FDF
+  210test_avail_X=&5FE2
+  220init_game=&5FE5
+  230select_room=&5FE8
+  240art_light=&5FEB
+  250disp_desc=&5FEE
+  260disp_exits=&5FF1
+  270list_objects=&5FF4
+  280get_cmd=&5FF7
+  290action_cmd=&5FFA
+  300inventory=&5FFD
+ 1000CLS
+ 1010CALLinit_game
+ 1020REPEAT
+ 1030CALLselect_room
+ 1040CALLart_light
+ 1050CALLdisp_desc
+ 1060CALLlist_objects
+ 1070?&82=0
+ 1080W%=USRget_cmd
+ 1090IF?cmdbuf<33THENV%=12:E%=0
+ 1100REMPRINT"V%=";V%;" M%=";M%;" N%=";N%;" E%=";E%;" NR=";D%;" I%=&";~I%;" L%=";L%
+ 2000CALLaction_cmd
+ 2010IF?cmdbuf=81THENE%=10
+ 2020UNTILE%=10
+ 2030END
+ 9990END
+10000DEFFNpeek(P%)
+10010Q%=!P%AND&FFFF:IFQ%>32767Q%=Q%OR&FFFF0000
+10020=Q%
+10030DEFPROCpoke(P%,Q%)
+10040!P%=!P%AND&FFFF0000ORQ%AND&FFFF
+10050ENDPROC
+10060DEFFNb(A%)
+10070=(USRget_state_bit AND&2000000)=0
+10080DEFPROCsb(A%)
+10090CALLset_state_bit
+10100ENDPROC
+10110DEFPROCcb(A%)
+10120CALLclear_state_bit
+10130ENDPROC
+10140DEFPROCm(A%)
+10150CALLselect_msg
+10160ENDPROC
+10170DEFPROCsm(A%)
+10180CALLselect_sysmsg
+10190ENDPROC
+10200DEFFNa
+10210=(USRtest_avail AND&2000000)<>0
+10220DEFFNh(X%)
+10230=(USRtest_avail_X AND&2000000)<>0
+```
