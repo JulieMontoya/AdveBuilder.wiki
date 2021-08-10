@@ -26,20 +26,25 @@ This looks a little complicated because the BASIC has been written compactly, as
 
 **IF** the verb is 13 (`EXAMINE`), **AND** the noun is 6 (`METER`), **AND** the player is in room 1, **AND** game state bit **B7** is zero (`FNb(bit%)` is a function which returns `TRUE` if a game state bit is set, or `FALSE` if it is clear.  **B7** being zero indicates that the coin has not yet been inserted into the meter; it will be changed to 1 when the coin is inserted), **AND** **B5** (which indicates that the cupboard has been opened) is not zero, **THEN** display message #18 (`PROCm(msg%)` is a PROCedure which displays a given numbered message), set the error state to 0 (no error) and set the verb to 0 to override the original `EXAMINE` command (the engine would otherwise display the message "You see nothing out of the ordinary", which is the stock response to `EXAMINE` if no message is specified for an object).
 
+## Entry Points
+
+The various entry points into the machine code game engine are described below.
 
 ### init_game
 
-On return, the welcome message has been displayed, all objects are in their initial locations and all game state registers contain 0.
+This initialises everything in order to start a new game.  On return, the welcome message has been displayed, all objects are in their initial locations and all game state registers contain 0.
 
 ### select_room
 
-On return, the database record for the current room has been unpacked and its light status and the destinations for each direction are stored in well-known memory locations.
+This unpacks the database record for the current room to find its light status  (returned in `L%`),  the destination rooms for each direction  (in a block in memory)  and the starting address for its description text.
 
 At this stage, the exits have not yet been displayed; so we can modify their availability or destination, if applicable.  For example, in a study, we might check the game state to see if a bookcase has been moved; and if so, open an exit leading to a secret passage.
 
 ### art_light
 
-On return, the light status will be upgraded to "light" if, according to the game state, the light source is active and either carried, or present in the room with the player.  
+This handles an artificial light source that may be carried by the player or placed in a room.  In accordance with tradition, this is object #9, and is considered to be active when game state bit **B9** is set.  This allows for a simple bi-state object to be used.  If a polystate object is used  (e.g. to represent a light source which must be prepared somehow before it can be used; e.g. a flashlight which can exist without batteries, with batteries but switched off, switched on or with spent batteries),  you will need to set **B9** at the same time as its **C** register.  If the light source is permanently active, object #9 can be made stateless  (and object #10 used as a normal object)  but it is still necessary to set **B9** sometime after calling `init_game`.
+
+On return, the light status may be upgraded to "light" in accordance with the game state.  
 
 Depending on the exact details of your game, this logic may not be sufficient; for example, there may be more than one object that can be used as a light source, or there might be several rooms which change from dark to light when a generator is started or a fuse mended.  You can omit the call to it altogether, or supplement it with your own logic to set L% when desired. 
 
