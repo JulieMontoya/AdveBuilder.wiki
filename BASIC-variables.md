@@ -3,20 +3,24 @@
 The AdveBuilder engine communicates with the BASIC program through some of the "permanent" variables `A%` - `Z%`, as follows:
 
 Variable | Meaning
----------|----------------------------------------------------------------------------
+---------|--------------------------------------------------------------------------------
 D%       | Destination.  If command is a movement command, the room in that direction.
 E%       | Error.  If non-zero, determines stock message displayed at `action_cmd`.
 I%       | Index of word. Start address of last word parsed.
 K%       | Light status for destination room.
 L%       | Light status for current room.
-M%       | Modifier  (second word from command).
+M%       | Modifier  (second word from command).  At `action_cmd`, can also mean Message.
 N%       | Noun  (last word from command, may be = M%).
 R%       | Current room.
 V%       | Verb  (first word from command).
 
 **Note that only the least significant byte is touched by the game engine  (except for I% where the least significant two bytes are used).**  It is recommended to set all these variables to zero when your game first loads.  Avoid trying to store values outside the range 0-255, or else the game engine might have a different idea than BASIC whether something is zero.
 
-`select_room` unpacks the room record corresponding to `R%` and stores the light status in `L%`, the exits in memory locations starting at `exits` and preloads the stream pointer with the room's description message.  
+## Assembler Labels
+
+The following variables are defined in the AdveBuilder engine Source Code as entry points and workspaces:
+
+`select_room` unpacks the room record corresponding to `R%` and stores the light status in `L%`, the exits in memory locations starting at `exits` and preloads the stream pointer with the room's description message.  If the room is lit, any objects being carried by the player that were picked up in the dark are transferred to the main inventory.
 
 `art_light` sets `L%` under the following circumstances:
 + The light source is active and the player is carrying the light source
