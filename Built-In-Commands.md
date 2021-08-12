@@ -4,11 +4,13 @@ The game engine provides all the logic for simple movement and object manipulati
 
 This allows the BASIC program not only to implement commands beyond those built into the engine, but to interfere with the effects of built-in commands where necessary.  For example, there might be a location where objects `DROP`ped end up destroyed or possibly transported intact to another location.  Or there might be a particular exit such as a narrow doorway which becomes unavailable when carrying certain objects.
 
-The game state is updated when the command is actioned.  Calling `action_cmd` first checks the value of `E%`.  If this is not zero, then this indicates an error.  The corresponding stock message is displayed and control is passed back to BASIC.  If `E%` is zero and the command is recognised as a built-in one, then the desired changes are made to the game state.
+Two special commands, `DIE` and `LIVE`, are only intended to be invoked by logic in the BASIC program.  `DIE` displays the message given by the BASIC variable `M%` and ends the game with the **GAME_OVER** stock message.  `LIVE` similarly displays the message given by `M%`, but keeps the player alive for another turn.  No change is made to the game state.
+
+The game state is updated when the command is actioned.  Calling `action_cmd` first checks the value of `E%`.  If this is not zero, then this indicates an error.  The corresponding stock message is displayed and control is passed back to BASIC.  If `E%` is zero and the command is recognised as a built-in one, then any desired changes are made to the game state.
 
 ## DIRECTIONS
 
-The direction commands recognised are `NORTH`, `NORTHEAST`, `EAST`, `SOUTHEAST`, `SOUTH`, `SOUTHWEST`, `WEST`, `NORTHWEST`, `UP`, `DOWN` and `BACK`, along with abbreviations `NE`, `SE`, `SW` and `NW` and synonyms `CLIMB` and `DESCEND`.
+The direction commands recognised are `NORTH`, `NORTHEAST`, `EAST`, `SOUTHEAST`, `SOUTH`, `SOUTHWEST`, `WEST`, `NORTHWEST`, `UP`, `DOWN` and `BACK`, along with abbreviations `NE`, `SE`, `SW` and `NW` and synonyms `CLIMB` and `DESCEND`.  (Even if only four compass directions are used in an actual game, the packing scheme uses only one bit to represent a no-exit.)
 
 ### Check
 
@@ -42,18 +44,6 @@ If the object is not available  (i.e., neither carried nor in the room)  then `E
 
 The action consists of selecting and unpacking the object and displaying its `EXAMINE` message.  This is represented by its starting address, which may be defined as that of the stock message **EXAM_0SPEC** if the object is not interesting enough to examine.
 
-## INVENTORY
-
-Display a list of objects carried by the player.  Synonyms `CARRYING`, `LIST`.
-
-### Check
-
-No check is required; `INVENTORY` is always available.
-
-### Action
-
-Stock message **PRE_INV** is displayed.  Any objects whose location is 0  (carried)  are listed, indented and with the first letter capitalised for neatness.  If there are any objects in location 255  (picked up in darkness and unidentified)  the count of these is shown.  If there is nothing to display, stock message **INV_NONE** is displayed.
-
 ## TAKE
 
 Pick up a named object; or if no object is specified, the first movable object, ordered by ID, in the room.  Synonyms `GET`, `PICKUP`.
@@ -79,6 +69,18 @@ If the player is not  (knowingly; objects that were picked up in the dark are ig
 ### Action
 
 Move the object specified by `N%` to room `R%`.
+
+## INVENTORY
+
+Display a list of objects carried by the player.  Synonyms `CARRYING`, `LIST`.
+
+### Check
+
+No check is required; `INVENTORY` is always available.
+
+### Action
+
+Stock message **PRE_INV** is displayed.  Any objects whose location is 0  (i.e., "carried")  are listed, indented and with the first letter capitalised for neatness.  If there are any objects in location 255  (i.e., "picked up in darkness and unidentified")  the count of these is shown.  If there is nothing to display, stock message **INV_NONE** is displayed.
 
 ## SAVE
 
@@ -115,3 +117,24 @@ No check is required; `RESTART` is always available.
 ### Action
 
 The game state is initialised as for a new game, including displaying the stock message **WELCOME** and forcing the description to be displayed.
+
+## DIE
+
+### Check
+
+No check is required; `DIE` is only available at the action stage.
+
+### Action
+
+The message whose ID is in `M%` is displayed.   `E%` is set to **GAME_OVER** and the corresponding stock message is displayed.
+
+## LIVE
+
+### Check
+
+No check is required; `LIVE` is only available at the action stage.
+
+### Action
+
+The message whose ID is in `M%` is displayed.
+
