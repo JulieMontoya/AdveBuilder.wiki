@@ -66,11 +66,13 @@ This accepts a command and sets some BASIC variables to indicate what the comman
 
 It is thus possible for the BASIC program to tamper with a built-in command.  For instance, catching an animal might depend on the player carrying, or not carrying, a particular object.  
 
-This is also where the bulk of the puzzle logic is likely to occur.
+This is also the stage at which the bulk of the puzzle logic is likely to occur:  any command that just requires a message to be printed to action it can simply be changed to `LIVE`  (or perhaps `DIE`)  and the appropriate message selected.  Or you can set `V%=0` if you have already called `PROCm` to print the message.
 
 ### action_cmd
 
 This actually performs the action according to a built-in command, or displays an error message if the command is not successful.
+
+Note if you are counting turns somewhere in the game state: `SAVE` and `RESTORE` count as _one_ turn.  This is because when `RESTORE` is actioned, it will restore the count from when the `SAVE` command was actioned.  If your turn-counting has to be so tight that even using `SAVE` could make the game unwinnable, then you will need to deduct a turn _before_ actioning `SAVE` to ensure the game is still winnable immediately afterwards.  
 
 
 ```
