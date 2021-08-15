@@ -26,6 +26,59 @@ This looks a little complicated because the BASIC has been written compactly, as
 
 **IF** the verb is 13 (`EXAMINE`), **AND** the noun is 6 (`METER`), **AND** the player is in room 1, **AND** game state bit **B7** is zero (`FNb(bit%)` is a function which returns `TRUE` if a game state bit is set, or `FALSE` if it is clear.  **B7** being zero indicates that the coin has not yet been inserted into the meter; it will be changed to 1 when the coin is inserted), **AND** **B5** (which indicates that the cupboard has been opened) is not zero, **THEN** display message #18 (`PROCm(msg%)` is a PROCedure which displays a given numbered message), set the error state to 0 (no error) and set the verb to 0 to override the original `EXAMINE` command (the engine would otherwise display the message "You see nothing out of the ordinary", which is the stock response to `EXAMINE` if no message is specified for an object).
 
+The most complex piece of login in _Birthday Adventure_ is this:
+
+```
+ 2020IFE%<>10ANDloc?9=6AND(R%>3ANDR%<7)ANDFNb(12)=0gsc?3=gsc?3+1:IFgsc?3>6PROCsb(12):PROCm(20):PROCm(21)
+ 2030IFR%=3ANDFNb(13)=0ANDFNb(12)PROCsb(13):PROCm(22):PROCm(21):PROCm(23)
+```
+
+Let's break it down again.  Line 2020:
+
+```
+IF E%<>10
+   AND loc?9 = 6
+   AND (R% > 3 AND R% < 7)
+   AND FNb(12) = 0
+THEN gsc?3 = gsc?3 + 1
+   : IF gsc?3 > 6
+     THEN PROCsb(12)
+        : PROCm(20)
+        : PROCm(21)
+```
+
+**IF** `E%` is not **GAME_OVER**  (we are at the bottom of the game loop, having just actioned a command which may have been fatal; and we don't want to spoil the 'Game Over' message with a clue that is now useless)  **AND** object #9  (the glowstick)  is in room #6  (where it started)  **AND** **B12**  (which indicates that the clue has been delivered)  is not set **THEN** increase **C3**  (`gsc?reg%` is how we access the **C** state registers in BASIC);  and after doing so, **IF** **C3** is more than 6 **THEN** set **B12** and display messages #20 and #21.
+
+This is all an elaborate way of delivering a clue if the player seems to be stuck:  if the player has been in the bare brick room / top of ladder / loft area  (rooms #4-6)  for more than 6 turns, is still alive and object #9  (the glowstick)  is still in room #6  (the loft),  then we display a preamble `You hear something! It sounds like your own voice, coming from very far away:'` and a message apparently from the player in the future, `'I don't know if you can hear this, but this is me from the future. If you are still stuck, you have to use TAKE on its own.'`.
+
+The following line is where we tie up the loose ends of the space-time continuum, by shouting into the past the _same_ message we received while trapped, immediately after escaping from the bare brick room:
+
+```
+IF R% = 3
+   AND FNb(13) = 0
+   AND FNb(12)
+THEN PROCsb(13)
+   : PROCm(22)
+   : PROCm(21)
+   : PROCm(23)
+```
+
+**IF** the player is in room #3  (the blue room, where the player lands on escaping the loft)  **AND** **B13** is not set  (meaning, the message has not yet been displayed)  **AND** **B12** is set  (otherwise, there was no message from the future)  **THEN** set **B13** and display messages 22, 21 and 23, which looks like this:
+
+```
+Suddenly, a swirling time vortex opens
+before you! You feel a strange
+compulsion to shout into it:
+'I don't know if you can hear this, but
+this is me from the future. If you are
+still stuck, you have to use TAKE on its
+own.'
+The time vortex closes as suddenly as it
+opened, and you snap back to normal.
+```
+
+If the player manages to work out for themself what to do within 6 moves, then "You have to use TAKE on its own" is never displayed and no time vortex opens up.
+
 ## Entry Points
 
 The various entry points into the machine code game engine are described below.
