@@ -4,9 +4,9 @@ The game engine provides all the logic for simple movement and object manipulati
 
 This allows the BASIC program not only to implement commands beyond those built into the engine, but to interfere with the effects of built-in commands where necessary.  For example, there might be a location where objects `DROP`ped end up destroyed or possibly transported intact to another location.  Or there might be a particular exit such as a narrow doorway which becomes unavailable when carrying certain objects.
 
-Two special commands, `DIE` and `LIVE`, are only intended to be invoked by logic in the BASIC program.  `DIE` displays the message given by the BASIC variable `M%` and ends the game with the **GAME_OVER** stock message.  `LIVE` similarly displays the message given by `M%`, but keeps the player alive for another turn.  No change is made to the game state.
+Two special commands, `DIE` and `LIVE`, are only intended to be invoked by logic in the BASIC program.  `DIE` displays the message given by the BASIC variable `M%` and ends the game with the **GAME_OVER** stock message.  `LIVE` similarly displays the message given by `M%`, but keeps the player alive for another turn.  No change is made to the game state.  `DIE` and `LIVE` also **ignore** any error condition in `E%`, in order to simplify the BASIC logic
 
-The game state is updated when the command is actioned.  Calling `action_cmd` first checks the value of `E%`.  If this is not zero, then this indicates an error.  The corresponding stock message is displayed and control is passed back to BASIC.  If `E%` is zero and the command is recognised as a built-in one, then any desired changes are made to the game state.
+The game state is updated when the command is **actioned**.  Calling `action_cmd` first checks for `DIE` or `LIVE`; then, if neither of these commands is being actioned, reads the value of `E%`.  If this is not zero, then this indicates an error.  The corresponding stock message is displayed and control is passed back to BASIC.  If `E%` is zero and the command is recognised as a built-in one, then any desired changes are made to the game state.
 
 ## DIRECTIONS
 
@@ -18,7 +18,7 @@ The feasibility check consists of determining whether or not an exit is availabl
 
 ### Action
 
-If the movement is permitted, the action consists of updating `prev_rm` from R%, and updating `R%` to match the destination.
+The destination room in `D%` is checked again, in case the BASIC logic has altered it to indicate a no-exit.  If the movement is permitted, the action consists of updating `prev_rm` from R%, and updating `R%` to match the destination.  Otherwise, stock message **NO_EXIT** is displayed.
 
 ## LOOK
 
