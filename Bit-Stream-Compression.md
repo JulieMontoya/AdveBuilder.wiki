@@ -33,7 +33,7 @@ Each character occurring at least once in the whole of the text for the game is 
 
 Each node on the uncompression tree is represented by 2 bytes.  The first is _either_ the node number of its left child; _or_ if its left child is a leaf node, its payload * 2 OR &01.  The second is likewise either the node number of its right child, or if its right child is a leaf node, its payload * 2 OR &01.  All branch nodes have even numbers, so an odd number indicates that a valid character code has been reached.  We can recover the character code with an `LSR` operation.
 
-To display a character, we begin by resetting the tree position to node 0.  We then descend down the tree as we read the bit stream; left if the bit read is zero, right if the bit read is one.  As soon as we have a payload, we fall out of the loop.  We then perform an `LSR A` to get the actual character code, and jump to a subroutine which displays a character.  This is a drop-in replacement for `OSASCI` but performs text wrapping.
+To display a character, we begin by resetting the tree position to node 0.  We then descend down the tree as we read the bit stream; left if the bit read is zero, right if the bit read is one.  As soon as we have a payload, we fall out of the loop.  We then perform an `LSR A` to get the actual character code, and jump to a subroutine which displays a character.  This is a drop-in replacement for `OSASCI` but performs text wrapping and automatic capitalisation.
 
 ```
 .real_disp_char
@@ -63,6 +63,8 @@ To display a character, we begin by resetting the tree position to node 0.  We t
     RTS
 ```
 Amazingly, all this complex bit manipulation does not slow down the BBC Micro's 2MHz 6502 processor too much.  The speed of text display is not uncomfortably slow.
+
+The game engine expects the Huffman tree to begin exactly 256 bytes before the game engine code.
 
 ## Variable Bit Length Records
 
@@ -125,3 +127,43 @@ Literal text     | 10 + 8 bit offset from in-room description
 Numbered message | 11 + 6 bit message number
 
 At the next byte boundary is the length in bytes of the carried description; then the compressed description of the object when carried; then on the next byte boundary, the compressed description of the object in the room; and finally, maybe the compressed text to be displayed when the object is `EXAMINE`d.
+
+## The Last Page of the Game Data File
+
+The game engine includes some hard-coded addresses, and so expects the last page of a game data file to consist of the following:
+
+Offset | Length | Meaning
+-------|--------|--------------------------------------------
+&00    |    2*? | Root of Huffman tree
+.....  | .....  | .....
+&F4    |      2 | Address of verb list `verb_list`
+&F6    |      2 | Address of noun list `noun_list`
+&F8    |      2 | Address of game message table `msg_table`
+&FA    |      2 | Address of stock message table `smsg_table`
+&FC    |      2 | Address of rooms table `room_table`
+&FE    |      2 | Address of objects table `obj_table`
+
+### The Verb List
+
+The verb list contains a series of records for the verbs used by the parser; with the characters in order, preceded by the verb's ID number  (synonyms have the same ID number)  OR &80.  The list is terminated by &00.
+
+### The Noun List
+
+The noun list contains a series of records for the nouns and modifier-words used by the parser; with the characters in order, preceded by the noun's ID number  (which probably, but not necessarily, corresponds with an object in the game)  OR &80.  The list is terminated by &00.
+
+### The Message Tables
+
+The game message table and stock message table are tables of two-byte addresses of each compressed message.  A common routine selects the base address of a table using a hard-coded high byte and the Y register for the low byte; then A selects a record within that table.  If bit 7 of A is set, the `ASL A` to double it will set the C flag.  We can then `ADC #0` to the high byte of the address, and this takes care of tables with up to 256 entries.
+
+### The Rooms Table
+
+This is a table of two-byte addresses of the packed record (light status, exits and description) for each room.
+
+There is no room 0.  Position 0 in the rooms table is not presently used and holds a copy of the address of the record for room 1.  _It could be repurposed for the starting address of a table if `SEARCH` is made a built-in command._
+
+### The Objects Table
+
+This is a table of two-byte addresses of the packed record  (carryability, statefulness, carried and in-room descriptions and examine message)  for each object.
+
+There is no object 0.  Position 0 in the objects table instead points to a list of the initial locations of each object.  The first item in the list is its length, which is equal to the count of objects + 1.  (It's more useful to store one more than the last wanted position in a list when counting upwards, because you usually want to test the value in the index register after you have increased it but before you have done anything with the data it points to).
+
