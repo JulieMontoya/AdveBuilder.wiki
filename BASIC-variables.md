@@ -20,6 +20,8 @@ V%       | Verb  (first word from command).
 
 The following variables are defined in the AdveBuilder engine Source Code as entry points and workspaces:
 
+### Entry Points
+
 `select_room` unpacks the room record corresponding to `R%` and stores the light status in `L%`, the exits in memory locations starting at `exits` and preloads the stream pointer with the room's description message.  If the room is lit, any objects being carried by the player that were picked up in the dark are transferred to the main inventory.
 
 `art_light` sets `L%` under the following circumstances:
@@ -34,6 +36,28 @@ The following variables are defined in the AdveBuilder engine Source Code as ent
 
 `get_cmd` sets `V%`, `M%`, `N%` and `I%` dependent upon the command typed.  If `TAKE` is entered without an object, `N%` will be set according to the first object found.  `I%` will be set to the address, within the command buffer, of the last word read by the parser; this may be useful if you need to implement something fancy  (for instance, a telephone where a certain number must be dialled to trigger an action -- you can pick up on the verb number for the `DIAL` command, and access the number dialled as `$I%`.)  It also updates `E%` where appropriate  (i.e. for a built-in command determined to be impossible, usually because an exit is unavailable, or the object referred to is neither in the room nor in hand), and maybe D% and K% if the command is a direction.
 
-`action_cmd` first reads the value of E% and, if non-zero, displays that numbered stock message and returns.  Otherwise, if the command is a built-in one -- movement including `BACK`, `LOOK`, `EXAMINE`, `TAKE`, `DROP` or `INVENTORY` -- it actions the command by updating `R%` and `L%`, forcing the display of a room description, displaying an object's `EXAMINE` message, adjusting the location of the given object or listing the objects carried and the count of unidentified objects picked up in the dark.
+`action_cmd` first reads the value of `E%` and, if non-zero, displays that numbered stock message and returns.  Otherwise, if the command is a built-in one -- movement including `BACK`, `LOOK`, `EXAMINE`, `TAKE`, `DROP` or `INVENTORY` -- it actions the command by updating `R%` and `L%`, forcing the display of a room description, displaying an object's `EXAMINE` message, adjusting the location of the given object or listing the objects carried and the count of unidentified objects picked up in the dark.
 
+`get_state_bit` reads the value of a bit **B0** - **B255** in the game state.  You must use `USR` in BASIC to capture the processor status.  On entry, A holds the bit to read.  On return, Z=1 if the bit is 0 or Z=0 if the bit is 1.
 
+`clear_state_bit` clears a game state bit **B0** - **B255**.  On entry, A holds the bit to clear.
+
+`set_state_bit` sets a game state bit **B0** - **B255**.  On entry, A holds the bit to set.
+
+`select_msg` selects and displays a game message given in A.
+
+.select_sysmsg selects and displays a stock message given in A.
+
+`test_avail` tests the availability of the object referred to by the noun in a command; an object is deemed "available" if it is either in the player's hands **OR** in the current room.  You must use `USR` in BASIC to capture the processor status.  On entry, BASIC variable `N%` holds the number of the object to check.  On return, Z=1 if the object is available  (either being carried, or in the room with the player).
+
+`test_avail_X` does likewise, but for the object whose ID number is in the X register.  (Would you be surprised to learn it is literally the instruction immediately following `LDX bas_var_N` ?)
+
+`init_game` initialises all game state bit and character registers to zero, the locations of all objects to their starting locations, displays the **WELCOME** stock message and forces a description to be displayed.
+
+### Workspaces
+
+`gsc` is the address of game state register **C0**.  The **C** registers are accessed in BASIC as `gsc?reg%`.
+
+`loc` is the address of the first byte of the object locations.  The location of an object can be accessed in BASIC using `loc?obj%`.  For example, to set the location of object #14 to the room in which the player is currently standing, use `loc?14=R%`.  There is no object 0; `loc` itself holds the number of objects in the game plus one.
+
+`emo` is **e**xits **m**inus **o**ne and holds the table of destination rooms from each possible exit.  We subtract one to be able to use an offset of 1 for North, and so use the values of `V%` directly.  
