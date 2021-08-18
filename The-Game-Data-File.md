@@ -39,3 +39,8 @@ This is a table of two-byte addresses of the packed record  (carryability, state
 
 There is no object 0.  Position 0 in the objects table instead points to a list of the initial locations of each object.  The first item in the list is its length, which is equal to the count of objects + 1.  (It's more useful to store one more than the last wanted position in a list when counting upwards, because you usually want to test the value in the index register after you have increased it but before you have done anything with the data it points to).
 
+### Initial Locations
+
+The List of Initial Locations begins with one byte giving the length of the list plus 1; then the location of object #1 at the beginning of a new game, the location of object #2, the location of object #3, and so forth.  Placing the count+1 first in the list ensures that it will be correctly set during the first pass through the loop, ready to test the loop counter against at the bottom of the loop; we use one more than the length to account for already having increased Y after copying the last value.
+
+Objects that are not in play  (because they have yet to be discovered or only exist as surrogates for stateful objects)  should be given a starting location that is impossible to reach by normal gameplay.  Note that location 0 = carried, and location 255 = picked up in dark and not yet identified.
