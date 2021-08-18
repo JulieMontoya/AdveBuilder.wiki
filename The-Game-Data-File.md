@@ -44,3 +44,84 @@ There is no object 0.  Position 0 in the objects table instead points to a list 
 The List of Initial Locations begins with one byte giving the length of the list plus 1; then the location of object #1 at the beginning of a new game, the location of object #2, the location of object #3, and so forth.  Placing the count+1 first in the list ensures that it will be correctly set during the first pass through the loop, ready to test the loop counter against at the bottom of the loop; we use one more than the length to account for already having increased Y after copying the last value.
 
 Objects that are not in play  (because they have yet to be discovered or only exist as surrogates for stateful objects)  should be given a starting location that is impossible to reach by normal gameplay.  Note that location 0 = carried, and location 255 = picked up in dark and not yet identified.
+
+### The Huffman Tree
+
+The Huffman tree begins on a page boundary, and consists of a series of 2-byte records for each node.  The first byte represents the left child, and the second byte the right child.  If the respective child is a branch node, then the record contains its offset in the table, which will be even.  If the child is a leaf node, then the record contains its payload multiplied by 2 **OR** &01, to force it to be odd.  We happen to know where there is an &01 byte in memory, so we can use a `BIT` instruction to perform a logical **AND** without affecting the accumulator, only the Z flag.
+
+We descend the tree by reading a bit from the stream and moving to the left child node if it is 0, or the right child node if it is 1.  If the node is a leaf node, we have its payload already and can exit.  If the node is a branch node, we read another bit and descend another level.
+
+An excerpt from the tree in _Birthday Adventure_ follows.
+
+```
+.tree
+    EQUB &02:EQUB &04  \  #0   LEFT #1   RIGHT #2  
+    EQUB &06:EQUB &08  \  #1   LEFT #3   RIGHT #4  
+    EQUB &0A:EQUB &0C  \  #2   LEFT #5   RIGHT #6  
+    EQUB &41:EQUB &0E  \  #3   LEFT &20  RIGHT #7  
+    EQUB &10:EQUB &12  \  #4   LEFT #8   RIGHT #9  
+    EQUB &14:EQUB &16  \  #5   LEFT #10  RIGHT #11 
+    EQUB &18:EQUB &CB  \  #6   LEFT #12  RIGHT e   
+```
+Bit stream: 0 0 0
+
+We start at the root of the tree with offset 0, read a bit, it is a 0 so we go to  (node 1 at)  offset 2.  The next bit is 0 so we go to  (node 3 at)  offset 6.  The next bit is another 0, so we look left and find the payload &20.
+
+
+```
+.tree
+    EQUB &02:EQUB &04  \  #0   LEFT #1   RIGHT #2  
+    EQUB &06:EQUB &08  \  #1   LEFT #3   RIGHT #4  
+    EQUB &0A:EQUB &0C  \  #2   LEFT #5   RIGHT #6  
+    EQUB &41:EQUB &0E  \  #3   LEFT &20  RIGHT #7  
+    EQUB &10:EQUB &12  \  #4   LEFT #8   RIGHT #9  
+    EQUB &14:EQUB &16  \  #5   LEFT #10  RIGHT #11 
+    EQUB &18:EQUB &CB  \  #6   LEFT #12  RIGHT e   
+    EQUB &1A:EQUB &1C  \  #7   LEFT #13  RIGHT #14 
+    EQUB &DF:EQUB &1E  \  #8   LEFT o    RIGHT #15 
+    EQUB &20:EQUB &C3  \  #9   LEFT #16  RIGHT a   
+    EQUB &E9:EQUB &22  \  #10  LEFT t    RIGHT #17 
+    EQUB &24:EQUB &D3  \  #11  LEFT #18  RIGHT i   
+    EQUB &E5:EQUB &DD  \  #12  LEFT r    RIGHT n   
+    EQUB &E7:EQUB &26  \  #13  LEFT s    RIGHT #19 
+    EQUB &D1:EQUB &28  \  #14  LEFT h    RIGHT #20 
+    EQUB &2A:EQUB &EB  \  #15  LEFT #21  RIGHT u   
+    EQUB &D9:EQUB &2C  \  #16  LEFT l    RIGHT #22 
+    EQUB &2E:EQUB &C9  \  #17  LEFT #23  RIGHT d   
+    EQUB &30:EQUB &32  \  #18  LEFT #24  RIGHT #25 
+    EQUB &34:EQUB &C7  \  #19  LEFT #26  RIGHT c   
+    EQUB &5D:EQUB &CF  \  #20  LEFT .    RIGHT g   
+    EQUB &36:EQUB &DB  \  #21  LEFT #27  RIGHT m   
+    EQUB &CD:EQUB &38  \  #22  LEFT f    RIGHT #28 
+    EQUB &1B:EQUB &C5  \  #23  LEFT &0D  RIGHT b   
+    EQUB &3A:EQUB &F3  \  #24  LEFT #29  RIGHT y   
+    EQUB &E1:EQUB &3C  \  #25  LEFT p    RIGHT #30 
+    EQUB &EF:EQUB &3E  \  #26  LEFT w    RIGHT #31 
+    EQUB &D7:EQUB &40  \  #27  LEFT k    RIGHT #32 
+    EQUB &42:EQUB &B3  \  #28  LEFT #33  RIGHT Y   
+    EQUB &44:EQUB &A9  \  #29  LEFT #34  RIGHT T   
+    EQUB &ED:EQUB &59  \  #30  LEFT v    RIGHT ,   
+    EQUB &46:EQUB &43  \  #31  LEFT #35  RIGHT !   
+    EQUB &4F:EQUB &48  \  #32  LEFT '    RIGHT #36 
+    EQUB &4A:EQUB &4C  \  #33  LEFT #37  RIGHT #38 
+    EQUB &93:EQUB &01  \  #34  LEFT I    RIGHT &00 
+    EQUB &4E:EQUB &50  \  #35  LEFT #39  RIGHT #40 
+    EQUB &52:EQUB &54  \  #36  LEFT #41  RIGHT #42 
+    EQUB &56:EQUB &58  \  #37  LEFT #43  RIGHT #44 
+    EQUB &F1:EQUB &83  \  #38  LEFT x    RIGHT A   
+    EQUB &A7:EQUB &5A  \  #39  LEFT S    RIGHT #45 
+    EQUB &E3:EQUB &9D  \  #40  LEFT q    RIGHT N   
+    EQUB &5B:EQUB &5C  \  #41  LEFT -    RIGHT #46 
+    EQUB &5E:EQUB &60  \  #42  LEFT #47  RIGHT #48 
+    EQUB &62:EQUB &AF  \  #43  LEFT #49  RIGHT W   
+    EQUB &8B:EQUB &75  \  #44  LEFT E    RIGHT :   
+    EQUB &8F:EQUB &64  \  #45  LEFT G    RIGHT #50 
+    EQUB &66:EQUB &68  \  #46  LEFT #51  RIGHT #52 
+    EQUB &D5:EQUB &89  \  #47  LEFT j    RIGHT D   
+    EQUB &87:EQUB &85  \  #48  LEFT C    RIGHT B   
+    EQUB &53:EQUB &51  \  #49  LEFT )    RIGHT (   
+    EQUB &9F:EQUB &97  \  #50  LEFT O    RIGHT K   
+    EQUB &77:EQUB &6B  \  #51  LEFT ;    RIGHT 5   
+    EQUB &69:EQUB &63  \  #52  LEFT 4    RIGHT 1   
+._tree_end
+```
