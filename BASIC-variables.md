@@ -56,8 +56,14 @@ The following variables are defined in the AdveBuilder engine Source Code as ent
 
 ### Workspaces
 
-`gsc` is the address of game state register **C0**.  The **C** registers are accessed in BASIC as `gsc?reg%`.
+Some BASIC variables are used for addresses of byte-sized variables.
+
+In BBC BASIC, a single byte of memory can be accessed directly with the `?` operator, which can be used on the left-hand or right-hand side of an = sign to write or read it directly. `?addr%` means the byte in location `addr%`. `addr%?offset%` means the byte in location (`addr%` + `offset%`).  In the second form, the thing before the `?` must be a variable; but in either form the thing after the `?` can be a variable, constant or expression  (probably in brackets, because ? has quite a high priority anyway and you want your expression to have an even higher one).  This makes it easy to access lists of bytes as used by the machine code program.
+
+`gsc` is **g**ame **s**tate **c**haracter and holds the address of the first game state register **C0**.  The **C** registers are accessed in BASIC as `gsc?reg%`.  For example, to decrease the value in **C4**, use `gsc?4 = gsc?4 - 1`.
 
 `loc` is the address of the first byte of the object locations.  The location of an object can be accessed in BASIC using `loc?obj%`.  For example, to set the location of object #14 to the room in which the player is currently standing, use `loc?14=R%`.  There is no object 0; `loc` itself holds the number of objects in the game plus one.
 
-`emo` is **e**xits **m**inus **o**ne and holds the table of destination rooms from each possible exit.  We subtract one to be able to use an offset of 1 for North, and so use the values of `V%` directly.  
+`emo` is **e**xits **m**inus **o**ne and holds the table of destination rooms from each possible exit.  We subtract one to be able to use an offset of 1 for North, and so use the values of `V%` directly.  For instance, you can create an exit to the Northwest  (verb #7)  by assigning a value to the location `emo?7` immediately after returning from `select_rm`.  `BACK` is verb #11; so if you wish to create a strictly one-way path, you can use `emo?11=0` to block exit 11 on arrival.
+
+
