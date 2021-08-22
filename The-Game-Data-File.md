@@ -19,13 +19,47 @@ Offset | Length | Meaning
 
 The verb list contains a series of records for the verbs used by the parser; with the characters in order, preceded by the verb's ID number  (synonyms have the same ID number)  OR &80.  The list is terminated by &00.
 
+To access the verb list, we set Y=&F4 and call the following code:
+
+```
+.init_list_ptr
+    LDA tree,Y
+    STA list_ptr
+    LDA tree+1,Y
+    STA list_ptr+1
+    RTS
+```
+
+This copies 2 bytes from `tree+&F4` and `tree+&F5` to the zero page locations `list_ptr` and `list_ptr+1`.  We can then search through the list using `LDA (list_ptr),Y`.  
+
 ### The Noun List
 
 The noun list contains a series of records for the nouns and modifier-words used by the parser; with the characters in order, preceded by the noun's ID number  (which probably, but not necessarily, corresponds with an object in the game)  OR &80.  The list is terminated by &00.
 
 ### The Message Tables
 
-The game message table and stock message table are tables of two-byte addresses of each compressed message.  A common routine selects the base address of a table using a hard-coded high byte and the Y register for the low byte; then A selects a record within that table.  If bit 7 of A is set, the `ASL A` to double it will set the C flag.  We can then `ADC #0` to the high byte of the address, and this takes care of tables with up to 256 entries.
+The game message table and stock message table are tables of two-byte addresses of each compressed message.  A common routine selects the base address of a table using a hard-coded high byte and the Y register for the low byte; then A selects a record within that table.  First, the contents of the accumulator -- giving the wanted message number -- are stored in a temporary location and `list_ptr` is initialised as above.  Then, the number of the wanted record is retrieved, doubled and placed in Y.  If the carry flag is set from the `ASL`, we need to increase the value in `list_ptr+1` to account for tables with more than 128 entries; entries #128-255 will be in the second page of the list.  Now `(list_ptr),Y` will be the low byte of the address of the selected record, which we copy to the stream pointer.  (Or anywhere in zero page except `list_ptr`.  This little bit of future-proofing is fairly cheap, X isn't doing much else here anyway.  If I had not done this, I would be sure to think of a need for it).  
+
+```
+.init_strm_ptr
+    LDX #stream_ptr
+.init_ptr
+    STA tempY
+    JSR init_list_ptr
+    LDY #0
+    LDA tempY
+    ASL A               \  here C=1 if A was >= 128
+    TAY                 \  now Y is 2 * what A used to be MOD 256
+    BCC _ip1            \  see if or not we need to .....
+    INC list_ptr+1      \    ..... add 256 to list_ptr
+._ip1    
+    LDA (list_ptr),Y
+    STA 0,X
+    INY
+    LDA (list_ptr),Y
+    STA 1,X
+    RTS                 \  with Z=0
+```
 
 ### The Rooms Table
 
