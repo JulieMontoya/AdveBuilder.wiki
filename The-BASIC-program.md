@@ -79,6 +79,8 @@ opened, and you snap back to normal.
 
 If the player manages to work out for themself what to do within 6 moves, then "You have to use TAKE on its own" is never displayed and no time vortex opens up.
 
+And while it does seem an elaborate length to go to for a simple eight-room test case, this was where play testers seemed to get stuck, so it's probably for the best; after all, what fun is a puzzle you can't solve?
+
 ## Entry Points
 
 The various entry points into the machine code game engine are described below.
