@@ -4,6 +4,8 @@ It is mostly self-contained, though some locations must match addresses hard-cod
 
 It is possible to edit the BeebAsm source produced by the scripts to move some data manually into the gap between the end of the Huffman tree and the beginning of the meta-table of tables, if the overhang into the penultimate page is smaller than this gap.
 
+## The Final Page
+
 Offset | Length | Meaning
 -------|--------|--------------------------------------------
 &00    |    2*? | Root of Huffman tree
@@ -15,7 +17,7 @@ Offset | Length | Meaning
 &FC    |      2 | Address of rooms table `room_table`
 &FE    |      2 | Address of objects table `obj_table`
 
-### The Verb List
+## The Verb List
 
 The verb list contains a series of records for the verbs used by the parser; with the characters in order, preceded by the verb's ID number  (synonyms have the same ID number)  OR &80.  The list is terminated by &00.
 
@@ -30,13 +32,15 @@ To access the verb list, we set Y=&F4 and call the following code:
     RTS
 ```
 
-This copies 2 bytes from `tree+&F4` and `tree+&F5` to the zero page locations `list_ptr` and `list_ptr+1`.  We can then search through the list using `LDA (list_ptr),Y`.  
+This copies 2 bytes from `tree+&F4` and `tree+&F5` to the zero page locations `list_ptr` and `list_ptr+1`.  We can then search linearly through the list using `LDA (list_ptr),Y`, updating `[list_ptr]` after each word so Y=0 on the first letter.  
 
-### The Noun List
+## The Noun List
 
 The noun list contains a series of records for the nouns and modifier-words used by the parser; with the characters in order, preceded by the noun's ID number  (which probably, but not necessarily, corresponds with an object in the game)  OR &80.  The list is terminated by &00.
 
-### The Message Tables
+To access the verb list, we set Y=&F6 and call `init_list_ptr`, then use `LDA (list_ptr),Y` as above  (the code is actually the same, we just initialise it differently).
+
+## The Message Tables
 
 The game message table and stock message table are tables of two-byte addresses of each compressed message.  A common routine selects the base address of a table using a hard-coded high byte and the Y register for the low byte; then A selects a record within that table.  First, the contents of the accumulator -- giving the wanted message number -- are stored in a temporary location and `list_ptr` is initialised as above.  Then, the number of the wanted record is retrieved, doubled and placed in Y.  If the carry flag is set from the `ASL`, we need to increase the value in `list_ptr+1` to account for tables with more than 128 entries; entries #128-255 will be in the second page of the list.  Now `(list_ptr),Y` will be the low byte of the address of the selected record, which we copy to the stream pointer.  (Or anywhere in zero page except `list_ptr`.  This little bit of future-proofing is fairly cheap, X isn't doing much else here anyway.  If I had not done this, I would be sure to think of a need for it).  
 
@@ -61,25 +65,25 @@ The game message table and stock message table are tables of two-byte addresses 
     RTS                 \  with Z=0
 ```
 
-### The Rooms Table
+## The Rooms Table
 
 This is a table of two-byte addresses of the packed record (light status, exits and description) for each room.
 
 There is no room 0.  Position 0 in the rooms table is not presently used and holds a copy of the address of the record for room 1.  _It could be repurposed for the starting address of a table if `SEARCH` is made a built-in command._
 
-### The Objects Table
+## The Objects Table
 
 This is a table of two-byte addresses of the packed record  (carryability, statefulness, carried and in-room descriptions and examine message)  for each object.
 
 There is no object 0.  Position 0 in the objects table instead points to a list of the initial locations of each object.  The first item in the list is its length, which is equal to the count of objects + 1.  (It's more useful to store one more than the last wanted position in a list when counting upwards, because you usually want to test the value in the index register after you have increased it but before you have done anything with the data it points to).
 
-### Initial Locations
+## Initial Locations
 
 The List of Initial Locations begins with one byte giving the length of the list plus 1; then the location of object #1 at the beginning of a new game, the location of object #2, the location of object #3, and so forth.  Placing the count+1 first in the list ensures that it will be correctly set during the first pass through the loop, ready to test the loop counter against at the bottom of the loop; we use one more than the length to account for already having increased Y after copying the last value.
 
 Objects that are not in play  (because they have yet to be discovered or only exist as surrogates for stateful objects)  should be given a starting location that is impossible to reach by normal gameplay.  Note that location 0 = carried, and location 255 = picked up in dark and not yet identified.
 
-### The Huffman Tree
+## The Huffman Tree
 
 The Huffman tree begins on a page boundary, and consists of a series of 2-byte records for each node.  The first byte represents the left child, and the second byte the right child.  If the respective child is a branch node, then the record contains its offset in the table, which will be even.  If the child is a leaf node, then the record contains its payload multiplied by 2 **OR** &01, to force it to be odd.  We happen to know where there is an &01 byte in memory, so we can use a `BIT` instruction to perform a logical **AND** without affecting the accumulator, only the Z flag.
 
@@ -99,7 +103,7 @@ An excerpt from the tree in _Birthday Adventure_ follows.
 ```
 Bit stream: 0 0 0
 
-We start at the root of the tree with offset 0, read a bit, it is a 0 so we go to  (node 1 at)  offset 2.  The next bit is 0 so we go to  (node 3 at)  offset 6.  The next bit is another 0, so we look left and find the payload &20.
+We start at the root of the tree with offset 0, read a bit, it is a 0 so we go left to  (node 1 at)  offset 2.  The next bit is 0 so we go left again to  (node 3 at)  offset 6.  The next bit is another 0, so we look left and find bit 0 is set; this means we have reached a leaf node, with the payload &20.
 
 
 ```
