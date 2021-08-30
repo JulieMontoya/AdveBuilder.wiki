@@ -7,6 +7,8 @@ Objects in AdveBuilder have at least the following attributes:
 + A description of the object as a complete sentence, for listing it in a room description
 + A message which is displayed when the object is `EXAMINE`d
 
+Objects may also include _statefulness_ data as described below.
+
 ## Stateful Objects
 
 Objects may be _stateless_ or _stateful_.  A stateless object exists in only one state, and always has the same description and `EXAMINE` text.  A stateful object is one which can exist in two or more states; for example, the umbrella in _Birthday Adventure_ can be folded or open.  The AdveBuilder engine can change the displayed text automatically in accordance with the contents of a game state register.
@@ -39,11 +41,15 @@ Note that the `EXAMINE` message for the hen is just the number 7.  When the data
 
 A _polystate_ object can exist in several states.  A polystate object has an associated _byte_ register in the game state are, which can indicate any object to be used as a surrogate.  For example, a game might contain a bottle which is initially full of milk, which must be used to solve one puzzle, and later refilled with water and used to solve another puzzle.  A programmer who is not averse to allowing players to stalemate themselves might also allow the bottle to be broken by careless play, and a _really_ evil programmer might want to make the glass shards fatal if picked up without gloves.  Whether players will forgive such brutality is dependent upon the quality of the puzzles and the text in the rest of the game ;)
 
+## Movable and Fixed Objects
+
+Every object has a single bit indicating whether or not it can be picked up and carried.  Any attempt to `TAKE` an object with a carry status of 0 will give the **CANT_DO** stock message.
+
 ## Overriding Built-in Behaviour
 
 Sometimes, it is necessary to implement logic more complex than that built into the AdveBuilder engine.  For instance, the `EXAMINE` command just knows how to display a message associated with an object; and, if the object is a stateful one, whether to use the one from the real object or its surrogate, depending on the object's own associated game state register.  This is adequate for the vast majority of cases, but sometimes we need to do something other than the built-in behaviour of a command.
 
-In _Birthday Adventure_, the player can `EXAMINE` the gas meter inside the cupboard for a clue how to proceed, and the detail will be dependent upon a game state bit.  We can use the following code in BASIC, after `get_cmd` has been called but before `action_cmd`, to handle the command `EXAMINE METER`:
+In _Birthday Adventure_, the player can `EXAMINE` the gas meter which is hidden inside the cupboard for a clue how to proceed, and the detail will be dependent upon a game state bit.  We can use the following code in BASIC, after `get_cmd` has been called but before `action_cmd`, to handle the command `EXAMINE METER`:
 ```
  1160IFV%=13ANDN%=6ANDR%=1ANDFNb(7)=0ANDFNb(5)PROCm(18):E%=0:V%=0
  1170IFV%=13ANDN%=6ANDR%=1ANDFNb(7)<>0ANDFNb(5)PROCm(19):E%=0:V%=0
@@ -69,3 +75,28 @@ Line 1170 is similar, but displays message _#19_ if the coin _has_ been inserted
 Under any circumstance which does not match one or the other of these lines, the command parser will have pre-selected the "not here" message in response to `EXAMINE METER`  (since object 6 is always considered to be in "room 254", whether or not we are co-opting its associated text snippets to substitute for object 5)  and we can just let `action_cmd` do its thing, as this behaviour is correct  (the player is not in room 1, or the cupboard has not been opened).
 
 The same principle can be used when objects `DROP`ped in a particular room should be destroyed, or end up in a different room from where the player is currently standing.
+
+# Object Record Format
+
++ Carryable: 1 => can carry, 0 => fixed
++ States: 0 => stateless, 10 => bi-state, 11 + 6 bits => polystate
++ Examine: 0 => nothing special, 10 + 8 bits giving length of "in room" message => embedded text, 11 + 6 bits giving message number => game message
++ Padding bits if needed to reach byte boundary
++ Length of "carried" description (1 byte)
++ "Carried" description (as a noun phrase), ending with &00
++ Padding bits if needed to reach byte boundary
++ "In room" description (as a sentence), ending with &0D
++ Padding bits if needed to reach byte boundary
++ Examine message -- if present
++ Padding bits if needed to reach byte boundary -- if examine message present
+
+field        | bits        | meaning
+-------------|-------------|-----------------------------------------
+carry status | 0           | cannot carry
+carry status | 1           | can carry
+states       | 0           | stateless object
+states       | 10          | bi-state object controlled by **Bo**
+states       | 11 + 6 bits | poly-state object controlled by **Cx**
+examine      | 0           | nothing special
+examine      | 10 + 8 bits | included message at given offset
+examine      | 11 + 6 bits | display given numbered game message
