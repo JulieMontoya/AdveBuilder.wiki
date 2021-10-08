@@ -30,4 +30,8 @@ Available.  This FuNction uses `USR` to call an entry point which checks the loc
 
 Here.  This FuNction does something similar, but accepts a parameter to check the availability of _any_ object, not just the one in the current command.  You may need to use it if, for example, an action requires multiple objects to be available in order to complete it. 
 
+## FNv(A%)
+
+Visited.  This FuNction checks whether or not a given room has been visited.  This may be used to implement various conditional behaviours, such as giving a clue if the destination of a concealed exit has not been visited within a certain number of turns, or implementing fiendish mazes.
+
 Names have been kept deliberately short so as to minimise space consumption.
