@@ -8,6 +8,10 @@ AdveBuilder provides a **game engine**, written in 6502 Assembly language, which
 
 The AdveBuilder game engine uses some of the special variables A%-Z%, which have fixed addresses in memory, to pass values to and from BASIC.  (The engine simply uses the addresses corresponding to these variables as its own workspace locations; BASIC will pick up the value stored there when the variable is read, and write a value there when the variable is changed.)
 
+## Commands
+
+Commands entered by the player are assumed to consist of: an intransitive verb  (taking the slight linguistic liberty of treating directions as verbs in their own right, as opposed to "GO" and an adverb giving the direction);  a transitive verb and a noun; or a transitive verb, a modifier  (either a preposition, as in `GET INSIDE BAG` or an adjective, as in `TAKE 13MM SPANNER`)  and a noun.  To account for possible synonyms and variant spellings, each word is translated to a number.  Separate dictionaries are used; one for verbs, some of which are recognised by the game engine itself, and another for nouns and modifiers, probably corresponding with object IDs.  The matching algorithm searches linearly through the dictionaries, reporting a match against the first word at least as long as what was typed but never matching a word shorter than what was typed.  This means any word can be abbreviated to just enough characters to be able to identify it uniquely.  Some care might be required when building the dictionaries, to ensure short words are matched whole before they can be mistaken for abbreviations for longer words beginning with the same letters.
+
 ## The BASIC program
 
 The BASIC program needs to load the engine code and game-specific data, then implement a loop similar to the following:
