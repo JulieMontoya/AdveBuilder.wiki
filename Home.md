@@ -31,9 +31,19 @@ UNTIL E%=10
 
 with appropriate logic being implemented where necessary between stages, the bulk of it between `get_cmd` and `action_cmd` to implement verbs beyond the ones recognised natively by the game engine, and to override the default behaviour of the game engine where necessary.
 
+## Everything is Numbers
+
++ The command parser converts a typed command to a set of numbers representing the verb, modifier (if given) and noun.  Separate dictionaries are used for verbs and other words.  Certain verb numbers are reserved for built-in commands.
++ Rooms are identified by numbers.
++ Objects are identified by numbers.
++ The location of each object in the game is held in an array of numbers in memory locations where the actual location depends on the object number, and the contents are the room number where the object is.
++ Messages are displayed by passing a number to a subroutine.
+
+Puzzle logic then consists of manipulating and comparing numbers.  BASIC helper functions are provided to access bit values within the game state, and to indicate whether or not an object is **available** (in hand or in the room).
+
 ## Rooms
 
-A **room* within the game refers to a specific, visitable location.  It may be outdoors, or it may be part of a much larger actual room; for instance, a long corridor within a game might have several game rooms along its length.  Rooms are linked by **exits**.  The AdveBuilder engine is aware of eight compass directions  (spelt out in full or abbreviated),  UP, DOWN and BACK.
+A **room** within the game refers to a specific, visitable location.  It may be outdoors, or it may be part of a much larger actual room; for instance, a long corridor within a game might have several game rooms along its length.  Rooms are linked by **exits**.  The AdveBuilder engine is aware of eight compass directions  (spelt out in full or abbreviated),  UP, DOWN and BACK.
 
 The player's current room is passed to BASIC through the variable `R%`.
 
