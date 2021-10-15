@@ -29,6 +29,81 @@ The important code is as follows:
 
 A host-side tool generates a Huffman tree from the text in the game database, optimised for the frequencies of each character:  the more commonly each character occurs, the shorter its code.
 
+### A Simple Example
+
+Suppose we want to generate a tree for the text "good morning".  There are eight unique characters: space, d, g, i, m, n, o and r.  First we begin by assigning each character as the payload of a leaf node, and labelling the node with the number of times it occurs (its frequency).
+
+`#1 space:1` `#2 d:1` `#3 i:1` `#4 m:1` `#5 r:1` `#6 g:2` `#7 n:2` `#8 o:3`
+
+Now we take the two least-frequently occurring nodes and make them the children of a new parent node.  We then keep repeating this process until we have only one orphan node, and that becomes the root of the tree.
+
+`#3 i:1` `#4 m:1` `#5 r:1` `#6 g:2` `#7 n:2` `#9: space or d:2` `#8 o:3` 
+
+`#5 r:1` `#6 g:2` `#7 n:2` `#9: space or d:2` `#10 i or m:2` `#8 o:3`
+
+`#7 n:2` `#9: space or d:2` `#10 i or m:2` `#8 o:3` `#11 r or g:3` 
+
+`#10 i or m:2` `#8 o:3` `#11 r or g:3` `#12 n, space or d:4`
+
+`#11 r or g:3` `#12 n, space or d:4` `#13 i, m or o:5`
+
+`#13 i, m or o:5` `#14 r, g, n, space or d:7`
+
+`#15 r, g, n, space, d,  i, m or o:12`
+
+Now we can represent this as a table;
+
+node # | freq | left | right | parent | payload
+-------|------|------|-------|--------|---------
+    15 |   12 |   14 |    13 |        |
+    14 |    7 |   11 |    12 |     15 |
+    13 |    5 |    8 |    10 |     15 |
+    12 |    4 |    7 |     9 |     14 |
+    11 |    3 |    5 |     6 |     14 |
+    10 |    2 |    3 |     4 |     13 |
+     9 |    2 |    1 |     2 |     12 |
+     8 |    3 |      |       |     13 | o
+     7 |    2 |      |       |     12 | n
+     6 |    2 |      |       |     11 | g
+     5 |    1 |      |       |     11 | r
+     4 |    1 |      |       |     10 | m
+     3 |    1 |      |       |     10 | i
+     2 |    1 |      |       |      9 | d
+     1 |    1 |      |       |      9 | space
+
+
+```
+Adding a leaf node: o       3  25.00%
+Adding a leaf node: g       2  16.67%
+Adding a leaf node: n       2  16.67%
+Adding a leaf node: &20     1   8.33%
+Adding a leaf node: d       1   8.33%
+Adding a leaf node: i       1   8.33%
+Adding a leaf node: m       1   8.33%
+Adding a leaf node: r       1   8.33%
+The least likely orphan is: '&20' (1)
+The next least likely   is: 'd' (1)
+The tree has 9 nodes of which 8 are leaves and 7 are orphans.
+The least likely orphan is: 'i' (1)
+The next least likely   is: 'm' (1)
+The tree has 10 nodes of which 8 are leaves and 6 are orphans.
+The least likely orphan is: 'r' (1)
+The next least likely   is: 'g' (2)
+The tree has 11 nodes of which 8 are leaves and 5 are orphans.
+The least likely orphan is: 'n' (2)
+The next least likely   is: 'd|&20' (2)
+The tree has 12 nodes of which 8 are leaves and 4 are orphans.
+The least likely orphan is: 'm|i' (2)
+The next least likely   is: 'o' (3)
+The tree has 13 nodes of which 8 are leaves and 3 are orphans.
+The least likely orphan is: 'g|r' (3)
+The next least likely   is: 'd|&20|n' (4)
+The tree has 14 nodes of which 8 are leaves and 2 are orphans.
+The least likely orphan is: 'o|m|i' (5)
+The next least likely   is: 'd|&20|n|g|r' (7)
+The tree has 15 nodes of which 8 are leaves and 1 are orphans.
+```
+
 Each character occurring at least once in the whole of the text for the game is represented as the _payload_ of a leaf node,  along with the number of times it occurs  (the node's _frequency_).  We then begin a recursive process of joining the two nodes with the lowest frequencies to a new node, whose frequency becomes the sum of the frequencies of its children, until only one node remains.  This is the root of the tree; and the codes representing the routes down the tree from the root to a leaf node, going left on a 0 and right on a 1, are the shortest possible representations for the original text.
 
 Each node on the uncompression tree is represented by 2 bytes.  The first is _either_ the node number of its left child; _or_ if its left child is a leaf node, its payload * 2 OR &01.  The second is likewise either the node number of its right child, or if its right child is a leaf node, its payload * 2 OR &01.  All branch nodes have even numbers, so an odd number indicates that a valid character code has been reached.  We can recover the character code with an `LSR` operation.
