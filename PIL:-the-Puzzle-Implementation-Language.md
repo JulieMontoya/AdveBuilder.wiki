@@ -2,6 +2,10 @@
 
 PIL is a simple programming language, designed especially for implementing the logic for puzzles in an AdveBuilder-type game and in a manner that should be understandable to someone already familiar with BBC BASIC.  A PIL program is compiled to produce a BeebAsm source code file which can be linked with the AdveBuilder game engine and the associated game database, and `CALL`ed from the BASIC program.
 
+## VARIABLES
+
+Variables in PIL are either numeric or Boolean.  Numeric variables correspond directly to game state bytes  (accessed in BASIC as `gsc?Z%`).  Boolean variables are game state bits.  
+
 ## IF STATEMENTS
 
 An `IF` statement can span multiple lines  (_this is an improvement over BASIC_)  and include one or more `ELIF` (ELSE-IF)-`THEN` blocks.  The general format is:
