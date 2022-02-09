@@ -28,12 +28,12 @@ There is no need to have any `ELIF`s, nor an `ELSE`. `THEN` is always required a
 `IF test THEN ELSE statements FI`
 to do something only if a given condition is false.
 
-`IF` statements may be nested.  This makes it easy to perform complex tests.
+`IF` statements may be nested.  This makes it easy to perform complex tests.  As an example, here is the logic for the `MEND` verb in _Bobajob Street_:
 
 ```
 IF VERB IS VB_mend THEN
     IF NOUN IS OB_pipe THEN
-        IF AVAIL 10 THEN
+        IF AVAIL OB_pipe THEN
             IF pipe_unmended THEN
                 IF AVAIL OB_gum AND gum_chewed THEN
                     IF AVAIL OB_plaster THEN
