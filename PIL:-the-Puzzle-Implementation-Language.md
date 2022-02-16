@@ -124,11 +124,13 @@ Evaluates `num_expr` and returns the location of that numbered object.
 
 This literally means "the present contents of the accumulator" and sometimes has special meanings as follows:
 
+Immediately on entry from BASIC, `_` will contain the lowest 8 bits of the BASIC variable `A%`.
+
 In a `FOR .. NEXT` or `FOREACH .. NEXT` loop, `_` is deliberately initialised with a new value each time around the loop.  (It is liable to get lost straight away unless you assign it to a variable).
 
 In a `PROC`edure or function definition which takes a parameter, `_` contains the supplied parameter (if any) on entry.
 
-In an `ELIF` clause within a series of successive comparisons, `_` will contain the left hand side of the previous comparison, possibly from the `IF` itself.  (Note: there is some trickery around `GT` and `LE` operations which will cause `_` to contain the _right_ side of these comparisons!)
+In an `ELIF` clause within a series of successive comparisons, `_` will contain the left hand side of the last comparison performed, possibly from the `IF` itself.  (Note: there is some trickery around `GT` and `LE` operations which will cause `_` to contain the _right_ side of these comparisons!)
 
 If an `IF`/`ELIF` test succeeds, `_` will contain the left side of the comparison at the beginning of the `THEN` clause.
 
