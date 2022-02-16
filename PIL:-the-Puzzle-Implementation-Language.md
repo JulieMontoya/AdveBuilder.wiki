@@ -102,6 +102,70 @@ Functions take a single argument and return a single value.
 
 Evaluates `num_expr` and returns the location of that numbered object.
 
+## SPECIAL VARIABLES
+
++ `_` - the current contents of the accumulator
++ `ROOM` - the current room number
++ `NORTH` - the destination going North, or 0 if North is unavailable
++ `NE` - the destination going Northeast
++ `EAST` - the destination going East
++ `SE` - the destination going Southeast
++ `SOUTH` - the destination going South
++ `SW` - the destination going Southwest
++ `WEST` - the destination going West
++ `BACK` - the previous room
++ `LIGHT` - the light status of the current room
++ `VERB` - the verb number
++ `NOUN` - the noun number
++ `MODR` - the modifier number (the same as NOUN for 2 word commands)
++ `ERROR` - the error state. 0 is OK, 10 is Game Over.
+
+### THE EXTRA-SPECIAL VARIABLE `_`
+
+This literally means "the present contents of the accumulator" and sometimes has special meanings as follows:
+
+In a `FOR .. NEXT` or `FOREACH .. NEXT` loop, `_` is deliberately initialised with a new value each time around the loop.  (It is liable to get lost straight away unless you assign it to a variable).
+
+In a `PROC`edure or function definition which takes a parameter, `_` contains the supplied parameter (if any) on entry.
+
+In an `ELIF` clause within a series of successive comparisons, `_` will contain the left hand side of the previous comparison, possibly from the `IF` itself.  (Note: there is some trickery around `GT` and `LE` operations which will cause `_` to contain the _right_ side of these comparisons!)
+
+If an `IF`/`ELIF` test succeeds, `_` will contain the left side of the comparison at the beginning of the `THEN` clause.
+
+```
+IF VERB IS VB_crush THEN
+    REM some statements
+    REM at this point _ means VERB
+ELIF _ IS VB_fill OR _ IS VB_load THEN
+    REM some different statements
+ELIF _ IS VB_inject THEN
+    REM some other statements
+REM some more ELIF .. THENs
+FI
+```
+
+Note that an `AND` chain will fall through to an `ELIF` on the _first_ comparison that fails, but an `OR` chain will only fall through after performing the _last_ comparison.  If you are testing the same thing each time, of course, it makes no difference.
+
+Within a series of mathematical operations, `_` is the last value read, calculated or stored.
+
+After a variable assignment, `_` is the value stored.
+
+You can't assign to `_`  (at least, not explicitly; you are in effect _always_ assigning a value to `_` _implicitly_).  
+
+### `LIGHT` AND DIRECTIONS
+
+If you need to change the light status or exit destinations, you should do so before the description is displayed.  (But setting `LIGHT := 1` after the description has been displayed forces objects picked up to be identifiable immediately.)
+
+At the bottom of the game loop, after `action_cmd` has completed, it is possible for the player to have died in the course of actioning the command; so any logic you need to implement strictly _after_ a turn is completed  (e.g. in _Bobajob Street_, `EXAMINE MACHINE` also prints the screen contents by performing `EXAMINE SCREEN` immediately afterwards)  might need either be contained in an `IF ERROR ISNT 10 THEN .. FI` statement, or called using a construct such as `IFE%<>10CALLbtwn_turns` in BASIC, to avoid printing messages that no longer apply.
+
+### `ERROR`
+
+Setting `ERROR` to anything other than 0 displays a stock message.  Setting `ERROR` to 10 displays the "Game Over" message and ends the game.
+
+### `VERB`, `MODR` AND `NOUN`
+
+These represent the dictionary indices of the verb (first word), modifier (second word) and noun (last word) within the command; there are two separate dictionaries for verbs and others.  If the command contains only two words, `MODR` and `NOUN` will be equal.  This might be important if you have several objects which must be referred to using an adjective and a noun.
+
 ## SAY STATEMENTS
 
 The `SAY` statement allows you to display mixed "text in speech marks" and values of variables  (as decimal numbers 0-255).  This gives more flexibility than using numbered messages from the database, at the expense of the text not being compressed.
