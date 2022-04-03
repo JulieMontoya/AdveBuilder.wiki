@@ -1,18 +1,87 @@
 The **game engine** is at the heart of everything.  It provides a set of machine code routines to handle all the following:
-+ Display room and object descriptions from a database
-+ Handle wrapping of text so words are never split across lines
++ Display room and object descriptions from a database (`LOOK`)
++ Keep track of which rooms have been visited by the player
 + Handle picking up and carrying objects which may be present in any room (`TAKE` and `DROP`)
++ Suppress descriptions of dark rooms
 + Display additional information about objects (`EXAMINE`)
 + List the player's inventory (`INVENTORY`)
 + Handle the player's movement from room to room by compass directions (`NORTH`, `SOUTHEAST`, `UP` &c.)
-+ Display messages from the database
 + Accept commands from the player, look up words in an internal dictionary and return their index numbers
 + Test the feasibility of built-in commands (for instance, only allow objects to be picked up if they are in the current room and defined as "carryable")
++ Display messages from the database
 + `SAVE` and `RESTORE` the state of the game
++ Transparently handle wrapping of text, so words are never split across lines
 
 All this is achieved by having a BASIC program which sets variables and `CALL`ing machine code routines.
 Besides the usual `A%`, `X%` and `Y%` which affect the registers at `CALL` time, some other "permanent"
 variables are "borrowed" for use by the game engine.
+
+## ROOMS
+
+A **room** within the game refers to a fixed location  (which may actually be  part of a larger room, or
+outdoors);  with a long description  (which is displayed on the first visit, or when the player types
+`LOOK`), an optional short description  (which is displayed on subsequent visits)  and  (usually)  one
+or more exits to other rooms.
+
+The game engine is designed with the expectation that the available exits from a room will be listed in
+some detail in its long description, but not in the short description.  If the room has already been
+visited and a short description is been provided, a list of available directions will be automatically
+generated and displayed after the room description.  But if there is no separate short description, then
+the list of directions will be suppressed.
+
+### DARK
+
+Rooms may be defined in the database as **light** or **dark**.  In a dark room, the description is
+suppressed in favour of a stock message saying that it is too dark to see anything.  Objects can be
+picked up unseen using just `TAKE`, but will not be identified in the player's inventory until the
+player moves into the light.
+
+This behaviour can be overridden by game logic at the appropriate stage.
+
+### EXITS
+
+Rooms are connected by **exits**.  
+
+When the player enters a room, its light status, exit destinations and the addresses of its short
+and long descriptions are unpacked from the database.  At this point, nothing has been displayed
+yet, and it is possible to manipulate the exit destinations and light status depending on the game
+state.  (For instance, an exit may become available if a task has been performed; outdoor locations
+may become dark after sunset; indoor locations may become lit if a power supply can be arranged
+somehow.)
+
+The player may also be carrying some sort of portable light source, such as a lantern or
+flashlight.  This is explicitly allowed for in the game engine:  there is a subroutine to change
+the light status of a room to light if object #9 is carried or present in the room, and state bit
+B9 is set.  (The number 9 is chosen for historical reasons; it was what Scott Adams used in the
+_Adventure International_ series of games.)
+
+## OBJECTS
+
+In the course of the game, the player will encounter various **objects**, some of which can be picked up
+and carried and used in various ways to perform tasks and progress through the game.
+
+An object has a "carryable" status, a long description  (which is displayed with a room's description),
+a short description  (which is displayed in inventory listings, and may be blank if the object cannot
+be carried), a starting location and an optional `EXAMINE` message in the database, and a current
+location in the game state.
+
+### EXAMINE TEXT
+
+It is possible for an object to have a static message displayed when it is `EXAMINE`d.  
+
+### OBJECT LOCATIONS
+
+An object, obviously, should only exist in one place at any time.  Every object has a current location,
+which is part of the game state; and a starting location, which is stored in the game database.  After
+a room's location is displayed, any objects in the room are listed.
+
+The special location 0 is used for objects which are being carried.  The special location 255 is used
+for unidentified objects which have been picked up in darkness.  Objects which are out of play  (yet to
+be discovered by `SEARCH`ing, or consumed in the course of completing a task)  may be given any room
+number which cannot be reached in the game; 254 was used in _Birthday Adventure_ and _Bobajob Street_
+but the final choice is left to the programmer.
+
+
 
 ## COMMANDS
 
@@ -108,7 +177,10 @@ adjust `N%` accordingly.)
 This form really exists only as a useful by-product of the architecture.  A command such as `HIT NAIL WITH HAMMER`
 is parsed as verb: HIT, modifier: NAIL, noun: HAMMER.  Similarly `GIVE RECORDER TO EMMA` is parsed as verb: GIVE,
 modifier: RECORDER, noun EMMA.  (Note that `GIVE EMMA RECORDER` would also make sense.  Since the TO gets lost in
-the parsing process, you will have to assume what is being given to whom.)
+the parsing process, you will have to assume which of `M%` and `N%` refers to what is being given, and which is
+saying to whom.)
+
+Again, this is something you will have to handle with your own code.
 
 
 Some commands are built into the game engine, which can handle them more or less by itself.  Other commands
