@@ -1,12 +1,13 @@
 The **game engine** is at the heart of everything.  It provides a set of machine code routines to handle all the following:
 + Display room and object descriptions from a database (`LOOK`)
++ Alter the way certain objects are described depending on the game state
 + Keep track of which rooms have been visited by the player
 + Handle picking up and carrying objects which may be present in any room (`TAKE` and `DROP`)
 + Suppress descriptions of dark rooms
 + Display additional information about objects (`EXAMINE`)
 + List the player's inventory (`INVENTORY`)
 + Handle the player's movement from room to room by compass directions (`NORTH`, `SOUTHEAST`, `UP` &c.)
-+ Accept commands from the player, look up words in an internal dictionary and return their index numbers
++ Accept commands from the player, look up words in an internal dictionary and return their associated numbers
 + Test the feasibility of built-in commands (for instance, only allow objects to be picked up if they are in the current room and defined as "carryable")
 + Display messages from the database
 + `SAVE` and `RESTORE` the state of the game
@@ -40,7 +41,10 @@ This behaviour can be overridden by game logic at the appropriate stage.
 
 ### EXITS
 
-Rooms are connected by **exits**.  
+Rooms are connected by **exits**; each of which has a starting room, a direction and a destination
+room.  This creates a one-way connection, thus allowing for a path to change direction between
+leaving one room and entering the next.  You can use this to create a curved corridor, or a classic
+maze.
 
 When the player enters a room, its light status, exit destinations and the addresses of its short
 and long descriptions are unpacked from the database.  At this point, nothing has been displayed
