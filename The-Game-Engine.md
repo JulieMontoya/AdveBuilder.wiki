@@ -17,6 +17,24 @@ All this is achieved by having a BASIC program which sets variables and `CALL`in
 Besides the usual `A%`, `X%` and `Y%` which affect the registers at `CALL` time, some other "permanent"
 variables are "borrowed" for use by the game engine.
 
+## TEXT WRAPPING
+
+Text wrapping is performed transparently by intercepting OSWRCH.  Printing characters are buffered until
+a space, newline or NUL / BRK is encountered; if there is room on the current line to fit the contents
+of the buffer, they are printed at the end of the current line, otherwise they are printed at the beginning
+of the next line.  If the terminating character is a space, a space is printed after the word unless the
+word exactly reached the right-hand marking and the cursor is now at the beginning of a line. In any
+case, the buffer is then cleared for the next word. 
+
+While text wrapping is active, you just need to `PRINT` text with spaces between words, and the game
+engine will take care never to let a word overflow the end of a line  (unless you try to display more
+than 40 characters without a space).  If you end a `PRINT` statement with a semicolon, you must make
+sure the last character printed is a space to flush the word buffer.
+
+It is necessary to turn off text wrapping before user input is expected, so characters will appear
+as soon as they are typed; and also before printing any control characters or Teletext graphics.  Entry
+points `wrap_on` and `wrap_off` are provided to turn text wrapping on and off respectively.
+
 ## ROOMS
 
 A **room** within the game refers to a fixed location  (which may actually be  part of a larger room, or
