@@ -85,7 +85,12 @@ be discovered by `SEARCH`ing, or consumed in the course of completing a task)  m
 number which cannot be reached in the game; 254 was used in _Birthday Adventure_ and _Bobajob Street_
 but the final choice is left to the programmer.
 
+### STATEFUL OBJECTS
 
+The game engine incorporates a mechanism whereby the description data and `EXAMINE` message, if applicable,
+for an object can be substituted with the data for a different object, dependent upon game state.  This allows
+the appearance of an object to be changed easily as things are done to it, while referring to the object by
+the same number all the time.
 
 ## COMMANDS
 
@@ -112,6 +117,11 @@ English, but some limited, artificial dialect.  A command such as `NORTH` is arg
 "GO NORTH"; however, in our dialect, "to North" acts as a verb meaning "to go North in some manner".  Likewise,
 "modifiers" may be adjectives  (if they are modifying the noun, as in `PUSH GREEN BUTTON`); or prepositions or
 adverbs (if they are modifying the action, as in `GET INSIDE BOX`.)
+
+The dictionary numbers for the verb, modifier and noun are returned in the BASIC variables `V%`, `M%` and `N%`
+respectively.  If the command is a built-in one, its feasibility will have been tested if applicable, but
+nothing will have changed yet.  This allows the programmer to override built-in behaviour, by implementing
+their own behaviour instead.  Built-in commands only take effect when **actioned**.  
 
 ## PARSING
 
@@ -188,4 +198,13 @@ Again, this is something you will have to handle with your own code.
 
 
 Some commands are built into the game engine, which can handle them more or less by itself.  Other commands
-need to be implemented by the programmer.
+need to be implemented by the programmer.  The built-in commands are the compass directions `NORTH`, `NE`, `EAST`,
+`SE`, `SOUTH`, `SW`, `WEST`, `NW`; `UP`, `DOWN` and `BACK`; `LOOK`, `EXAMINE`, `TAKE`, `DROP`, `INVENTORY`;
+`SAVE`, `RESTORE` and `RESTART`.  There are also two built-in pseudo-commands `LIVE` and `DIE` which are not
+accessible directly by verbs, but display a message from the database and end the turn  (and possibly the game).
+Most game actions will end up displaying a message to say that something happened; your code can set `V%` to the
+appropriate value for `LIVE` or `DIE`, `M%` to the number of the message, and it will be displayed when the
+command is actioned.
+
+
+
