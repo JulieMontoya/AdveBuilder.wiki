@@ -89,7 +89,8 @@ location in the game state.
 
 ### EXAMINE TEXT
 
-It is possible for an object to have a static message displayed when it is `EXAMINE`d.  
+It is possible for an object to have a static message displayed when it is `EXAMINE`d.  This behaviour may
+be overridden if necessary.
 
 ### OBJECT LOCATIONS
 
