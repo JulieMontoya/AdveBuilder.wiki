@@ -142,7 +142,7 @@ respectively.  If the command is a built-in one, its feasibility will have been 
 nothing will have changed yet.  This allows the programmer to override built-in behaviour, by implementing
 their own behaviour instead.  Built-in commands only take effect when **actioned**.  
 
-## PARSING
+## PARSING COMMANDS
 
 The first word of the command is found and its location in memory stored in the BASIC variable `I%`.  The
 word is then matched against the verbs dictionary.  If it is identified as a "noise word"  (i.e., not
@@ -176,6 +176,14 @@ as a dictionary word.  For instance, there may be a telephone in the game where 
 a certain number; there is no need to store all the possible numbers in the dictionary, the programmer
 can just read the value of `$I%` directly to see what the player "dialled".
 
+### DICTIONARY NUMBERS
+
+Words looked up in the dictionary return a number; words which have the same number will be treated as
+synonyms of each other.  Separate dictionaries are used for verbs and "others"  (nouns and modifiers).
+Where noun numbers can be aligned with the objects to which they refer, the game engine can handle this
+without any additional code.  (Where modifiers are involved, you will have to add some code of your
+own to translate an adjective and noun to an object number.)  
+
 ### VERB
 
 Verbs such as `SOUTH`, `LOOK` and `INVENTORY` are intransitive  (they aren't done _to_ something specific)  or
@@ -198,12 +206,16 @@ A command such as `BREATHE DEEPLY` consists of a verb and a modifier.
 
 Sometimes there may be several objects with a similar description; such as a red button and a green button, requiring
 the player to use an adjective to identify which one they mean.  This behaviour is not provided intrinsically by the
-game engine, but may easily be added by the programmer.  (In the simplest case, when an adjective applies only to one
-possible noun, the modifiers themselves can be aligned numerically with the objects to which they refer.  For example,
-if both a 9mm. spanner and a 13mm. spanner exist in the game, you can use the words `9MM` and `13MM` to refer directly
-to the respective spanner objects, and give `SPANNER` some sentinel value.  If we see this special noun, we can look
-at the modifier, maybe do some heuristics based on the locations of the real objects if there is no modifier, and
-adjust `N%` accordingly.)
+game engine, but may easily be added by the programmer.  
+
+### HANDLING MODIFIERS
+
+In the simplest case, when an adjective applies only to one possible noun, the modifiers themselves can be
+aligned numerically with the objects to which they refer.  For example, if both a 9mm. spanner and a 13mm.
+spanner exist in the game, you can use the words `9MM` and `13MM` to refer directly to the respective spanner
+objects, and give `SPANNER` some sentinel value.  If we see this special noun, we can look at the modifier,
+maybe do some heuristics based on the locations of the real objects if there is no modifier, and adjust `N%`
+accordingly.
 
 ### VERB NOUN [NOISE] NOUN
 
@@ -214,7 +226,6 @@ the parsing process, you will have to assume which of `M%` and `N%` refers to wh
 saying to whom.)
 
 Again, this is something you will have to handle with your own code.
-
 
 Some commands are built into the game engine, which can handle them more or less by itself.  Other commands
 need to be implemented by the programmer.  The built-in commands are the compass directions `NORTH`, `NE`, `EAST`,
