@@ -1,5 +1,6 @@
 The **game engine** is at the heart of everything.  It provides a set of machine code routines to handle all the following:
-+ Display room and object descriptions from a database (`LOOK`)
++ Select and unpack individual records from a database
++ Display room and object descriptions (`LOOK`)
 + Alter the way certain objects are described depending on the game state
 + Keep track of which rooms have been visited by the player
 + Handle picking up and carrying objects which may be present in any room (`TAKE` and `DROP`)
@@ -9,9 +10,9 @@ The **game engine** is at the heart of everything.  It provides a set of machine
 + Handle the player's movement from room to room by compass directions (`NORTH`, `SOUTHEAST`, `UP` &c.)
 + Accept commands from the player, look up words in an internal dictionary and return their associated numbers
 + Test the feasibility of built-in commands (for instance, only allow objects to be picked up if they are in the current room and defined as "carryable")
-+ Display messages from the database
++ Display text messages from the database
 + `SAVE` and `RESTORE` the state of the game
-+ Transparently handle wrapping of text, so words are never split across lines
++ Transparently handle wrapping of text, so words are never split across lines; and do so in a way that is compatible with `PRINT` in BASIC
 
 All this is achieved by having a BASIC program which sets variables and `CALL`ing machine code routines.
 Besides the usual `A%`, `X%` and `Y%` which affect the registers at `CALL` time, some other "permanent"
@@ -19,7 +20,7 @@ variables are "borrowed" for use by the game engine.
 
 ## TEXT WRAPPING
 
-Text wrapping is performed transparently by intercepting OSWRCH.  Printing characters are buffered until
+Text wrapping is performed transparently by intercepting OSWRCH.  Printable characters are buffered until
 a space, newline or NUL / BRK is encountered; if there is room on the current line to fit the contents
 of the buffer, they are printed at the end of the current line, otherwise they are printed at the beginning
 of the next line.  If the terminating character is a space, a space is printed after the word unless the
@@ -29,7 +30,7 @@ case, the buffer is then cleared for the next word.
 While text wrapping is active, you just need to `PRINT` text with spaces between words, and the game
 engine will take care never to let a word overflow the end of a line  (unless you try to display more
 than 40 characters without a space).  If you end a `PRINT` statement with a semicolon, you must make
-sure the last character printed is a space to flush the word buffer.
+sure the last character printed is a space or `CHR$(0)` to force-flush the word buffer.
 
 It is necessary to turn off text wrapping before user input is expected, so characters will appear
 as soon as they are typed; and also before printing any control characters or Teletext graphics.  Entry
