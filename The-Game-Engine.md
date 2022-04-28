@@ -36,6 +36,21 @@ It is necessary to turn off text wrapping before user input is expected, so char
 as soon as they are typed; and also before printing any control characters or Teletext graphics.  Entry
 points `wrap_on` and `wrap_off` are provided to turn text wrapping on and off respectively.
 
+## GAME STATE
+
+The game engine provides a set of general-purpose registers which are `SAVE`d and `RESTORE`d by
+built-in commands, for the purpose of keeping track of game state.  There are 256 **bit** registers
+which can take either of two states, and 64 **character** (byte) registers which can take any of up
+to 256 states.  The appearance of certain objects can be affected directly by state registers.
+
+BASIC helper functions are provided to allow your BASIC program to read and write the bit registers;
+the character registers can be accessed directly using the `?` operator.
+
+**IMPORTANT:** If you are using a state register to count turns, _do not change the count on a_ `SAVE`
+_or_ `RESTORE` _command!_  Otherwise, the `SAVE` will waste a turn in the same game; `RESTORE` will
+restore the value that was `SAVE`d, but then it will get updated and waste a turn in the restored
+game.
+
 ## ROOMS
 
 A **room** within the game refers to a fixed location  (which may actually be  part of a larger room, or
