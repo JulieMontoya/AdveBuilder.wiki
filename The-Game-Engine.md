@@ -14,9 +14,18 @@ The **game engine** is at the heart of everything.  It provides a set of machine
 + `SAVE` and `RESTORE` the state of the game
 + Transparently handle wrapping of text, so words are never split across lines; and do so in a way that is compatible with `PRINT` in BASIC
 
-All this is achieved by having a BASIC program which sets variables and `CALL`ing machine code routines.
-Besides the usual `A%`, `X%` and `Y%` which affect the registers at `CALL` time, some other "permanent"
-variables are "borrowed" for use by the game engine.
+The game engine works in conjunction with a compressed database file  (which is generated from an SQLite
+database on the host system)  which holds all the game text and dictionaries, and a BASIC program which
+`CALL`s the machine code subroutines.  Information is passed between BASIC and machine code using some of
+the "permanent" integer variables `A%` - `Z%`, and through defined areas of memory.
+
+The supplied minimal BASIC program just runs the game engine functions.  This already allows the player
+to wander around the rooms and collect, examine and drop objects.  Commands will automatically be
+converted to numbers representing the verb, modifier and noun.  The program is extended with `GOSUB`routines
+or `PROC`edures to provide commands other than the built-in ones, and/or to override the built-in behaviour.
+Helper functions are included to read game state bits and check whether objects are "available"  (i.e.,
+either carried or present in the room with the player).  You can then construct a series of IF statements
+to check the feasibility of a command and manipulate the game state accordingly.
 
 ## TEXT WRAPPING
 
@@ -252,5 +261,51 @@ Most game actions will end up displaying a message to say that something happene
 appropriate value for `LIVE` or `DIE`, `M%` to the number of the message, and it will be displayed when the
 command is actioned.
 
+
+# ENTRY POINTS
+
+The various entry points into the machine code game engine are described below.
+
+## init_game
+
+This initialises everything in order to start a new game.  On return, the welcome message has been displayed, all objects are in their initial locations and all game state registers contain 0.
+
+## select_room
+
+This unpacks the database record for the current room to find its light status  (returned in `L%`),  the destination rooms for each direction  (in a block in memory)  and the starting address for its description text.
+
+At this stage, the exits have not yet been displayed; so we can modify their availability or destination, if applicable.  For example, in a study, we might check the game state to see if a bookcase has been moved; and if so, open an exit leading to a secret passage.
+
+## art_light
+
+This handles an artificial light source that may be carried by the player or placed in a room.  In accordance with tradition, this is object #9, and is considered to be active when game state bit **B9** is set.  This allows for a simple bi-state object to be used.  If a polystate object is used  (e.g. to represent a light source which must be prepared somehow before it can be used; e.g. a flashlight which can exist without batteries, with batteries but switched off, switched on or with spent batteries),  you will need to set **B9** at the same time as its **C** register.  If the light source is permanently active, object #9 can be made stateless  (and object #10 used as a normal object)  but it is still necessary to set **B9** sometime after calling `init_game`.
+
+On return, the light status may be upgraded to "light" in accordance with the game state.  
+
+Depending on the exact details of your game, this logic may not be sufficient; for example, there may be more than one object that can be used as a light source, or there might be several rooms which change from dark to light when a generator is started or a fuse mended.  You can omit the call to it altogether, or supplement it with your own logic to set L% when desired. 
+
+## disp_desc
+
+This displays either the room's description or the stock message **DARK**, if required.
+
+## disp_exits
+
+This lists the available exits.  You do not need to call it if your description text already includes details of the available exits.  
+
+## list_objects
+
+This lists the objects in the room.
+
+## get_cmd
+
+This accepts a command and sets some BASIC variables to indicate what the command was and, if it is a built-in one, whether it will be successful or fail.  However, the game state has _not_ yet been updated to reflect the effect of the command.
+
+It is thus possible for the BASIC program to tamper with a built-in command.  For instance, catching an animal might depend on the player carrying, or not carrying, a particular object.  
+
+This is also the stage at which the bulk of the puzzle logic is likely to occur:  any command that just requires a message to be printed to action it can simply be changed to `LIVE`  (or perhaps `DIE`)  and the appropriate message selected.  Or you can set `V%=0` if you have already called `PROCm` to print the message.
+
+## action_cmd
+
+This actually performs the action according to a built-in command, or displays an error message if the command is not successful.
 
 
