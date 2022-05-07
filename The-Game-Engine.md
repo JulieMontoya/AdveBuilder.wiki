@@ -45,6 +45,13 @@ It is necessary to turn off text wrapping before user input is expected, so char
 as soon as they are typed; and also before printing any control characters or Teletext graphics.  Entry
 points `wrap_on` and `wrap_off` are provided to turn text wrapping on and off respectively.
 
+Automatic capitalisation is also provided:  if the next non-space character after a full stop,
+exclamation mark or question mark, is a lower-case letter, then it will be substituted with its equivalent
+upper-case letter.  This improves the compression efficiency by using the (more frequently-occurring, so
+represented by a shorter code) lower-case version of the letter at the beginning of a sentence.  An entry
+point `shift_on` is provided, for when it is necessary to force an upper-case letter without having just
+printed an end-of-sentence marker.
+
 ## GAME STATE
 
 The game engine provides a set of general-purpose registers which are `SAVE`d and `RESTORE`d by
@@ -205,9 +212,46 @@ can just read the value of `$I%` directly to see what the player "dialled".
 
 Words looked up in the dictionary return a number; words which have the same number will be treated as
 synonyms of each other.  Separate dictionaries are used for verbs and "others"  (nouns and modifiers).
-Where noun numbers can be aligned with the objects to which they refer, the game engine can handle this
-without any additional code.  (Where modifiers are involved, you will have to add some code of your
-own to translate an adjective and noun to an object number.)  
+
+### VERB NUMBERS
+
+Certain verb numbers are reserved for the built-in commands, as follows:
+
+Number | Verb
+------:|------------------
+1-10   | Directions
+11     | BACK
+12     | LOOK
+13     | EXAMINE
+14     | TAKE
+15     | DROP
+16     | INVENTORY
+17     | SAVE
+18     | RESTORE
+19     | RESTART
+20     | DIE (pseudo-command)
+21     | LIVE (pseudo-command)
+
+.........!.........!.........!.........!.........!.........!.........!.........!
+
+The `LIVE` and `DIE` pseudo-commands are intended to be invoked by your own
+code.  They display message number `M%` from the database and either give the
+player another turn or not, respectively.  This is envisaged as being the
+most common case for a user-supplied command.
+
+### NOUN AND MODIFIER NUMBERS
+
+Modifiers and nouns share a dictionary.
+
+Nouns are expected to return the numbers of the objects to which they refer.
+If an object must be referred to using an adjective as a modifier, you will
+need to provide your own code to handle this.
+
+Modifier numbers may be assigned arbitrarily; in practice you probably will
+want to have them grouped together so you can use adjective numbers -- with
+a suitable offset subtracted -- as indices into an array of object numbers,
+referring to the same noun with different adjectives  (for instance, a red
+button, a green button, a yellow button and a blue button).  
 
 ### VERB
 
@@ -215,7 +259,7 @@ Verbs such as `SOUTH`, `LOOK` and `INVENTORY` are intransitive  (they aren't don
 reflexive  (they are done _to_ the subject), and so don't need a noun.
 
 `TAKE` is normally a transitive verb, requiring a noun to indicate what is to be taken.  However, the game engine
-incorporates a speacial feature (for the player's convenience, but which also forms the basis of one of the
+incorporates a special feature (for the player's convenience, but which also forms the basis of one of the
 puzzles in _Birthday Adventure_) where `TAKE` on its own picks up the first carryable object listed in the room
 description.
 
@@ -268,29 +312,39 @@ The various entry points into the machine code game engine are described below.
 
 ## init_game
 
-This initialises everything in order to start a new game.  On return, the welcome message has been displayed, all objects are in their initial locations and all game state registers contain 0.
+This initialises everything in order to start a new game.
+
+On return, the welcome message has been displayed, all rooms are set to unvisited, all objects are in their initial locations and all game state registers contain 0.
 
 ## select_room
 
-This unpacks the database record for the current room to find its light status  (returned in `L%`),  the destination rooms for each direction  (in a block in memory)  and the starting address for its description text.
+This unpacks the database record for the current room to find its light status, the destination rooms in each direction and the starting addresses for its description text.
 
-At this stage, the exits have not yet been displayed; so we can modify their availability or destination, if applicable.  For example, in a study, we might check the game state to see if a bookcase has been moved; and if so, open an exit leading to a secret passage.
+On return, `L%` is set to the light status, and the exit destinations and the starting addresses in memory of the "long" and "short" descriptions are populated.  (If only one description is present, its starting address will be used for both.)  At this stage, the exits have not yet been displayed; so we can modify their destinations, if applicable.  For example, in a study, we might check the game state to see if a bookcase has been moved; and if so, open an exit leading to a secret passage.
 
 ## art_light
 
-This handles an artificial light source that may be carried by the player or placed in a room.  In accordance with tradition, this is object #9, and is considered to be active when game state bit **B9** is set.  This allows for a simple bi-state object to be used.  If a polystate object is used  (e.g. to represent a light source which must be prepared somehow before it can be used; e.g. a flashlight which can exist without batteries, with batteries but switched off, switched on or with spent batteries),  you will need to set **B9** at the same time as its **C** register.  If the light source is permanently active, object #9 can be made stateless  (and object #10 used as a normal object)  but it is still necessary to set **B9** sometime after calling `init_game`.
+This handles an artificial light source that may be carried by the player or placed in a room.  In accordance with tradition, this is object #9, and is considered to be active when game state bit **B9** is set.  This allows for a simple bi-state object to be used.  If a polystate object is used  (e.g. to represent a light source which must be prepared somehow before it can be used; e.g. a flashlight which can exist without batteries, with batteries but switched off, switched on or with spent batteries),  you will need to set **B9** at the same time as its **C** register.  If the light source is permanently active, object #9 can be made stateless  (and object #10 used as a normal object)  but it will still be necessary to set **B9** sometime after calling `init_game`.
 
-On return, the light status may be upgraded to "light" in accordance with the game state.  
+On return, the light status `L%` may have been upgraded to "light" in accordance with the game state.  
 
-Depending on the exact details of your game, this logic may not be sufficient; for example, there may be more than one object that can be used as a light source, or there might be several rooms which change from dark to light when a generator is started or a fuse mended.  You can omit the call to it altogether, or supplement it with your own logic to set L% when desired. 
+Depending on the exact details of your game, this logic may not be sufficient; for example, there may be more than one object that can be used as a light source, or there might be several rooms which change from dark to light when a generator is started or a fuse mended.  You can omit the call to it altogether, or supplement it with your own logic to set `L%` when desired. 
 
 ## disp_desc
 
 This displays either the room's description or the stock message **DARK**, if required.
 
+If the room is dark, the stock message **DARK** is displayed.  The room's visited status will not be changed, in order for the long description to be displayed the first time a room is visited with a light.
+
+If the room is illuminated, any objects picked up by the player in the dark are transferred to the regular inventory.
+
+If the room has never been visited, or the verb is `LOOK`, the long description is displayed.  It is expected that the available exits will be included in the description text.  The room's status is then set to visited.
+
+If the room has been visited before, the short description is displayed, followed by a list of available exits.  However, if the starting addresses of the long and short descriptions are the same, the list of exits is suppressed.
+
 ## disp_exits
 
-This lists the available exits.  You do not need to call it if your description text already includes details of the available exits.  
+This lists the available exits.  You probably will not need to use it in most cases; it is called automatically by `disp_desc` after displaying a short description.
 
 ## list_objects
 
@@ -304,8 +358,32 @@ It is thus possible for the BASIC program to tamper with a built-in command.  Fo
 
 This is also the stage at which the bulk of the puzzle logic is likely to occur:  any command that just requires a message to be printed to action it can simply be changed to `LIVE`  (or perhaps `DIE`)  and the appropriate message selected.  Or you can set `V%=0` if you have already called `PROCm` to print the message.
 
+This accepts a command from the user and parses it; setting BASIC variables
+`V%`, `M%` and `N%` to numbers corresponding to the first word (verb),
+second word (modifier) and last word (noun) respectively.  Execution then
+falls through automatically to the following routine.
+
+## test_cmd
+
+This tests the feasibility of a built-in command; for example, `DROP` will
+fail if the player specifies an object they are not carrying.    
+
+On return, the error status `E%` will be set if a built-in command is
+recognised but not possible for some reason.
+
+The above routine falls through to this code.
+
+You probably will only ever need to call this explicitly if you are
+doing something interesting with modifiers.  
+
 ## action_cmd
 
 This actually performs the action according to a built-in command, or displays an error message if the command is not successful.
 
 
+.........!.........!.........!.........!.........!.........!.........!.........!
+
+
+```
+ the locations in memory of the "carried" and "in room" descriptions and the `EXAMINE` message are populated.
+```
