@@ -22,13 +22,13 @@ FI
 ```
 Each successive `test` is tried in order.  If a test is satisfied, then the `statements` after its corresponding `THEN` are executed.  Otherwise, the next test is tried, and so forth.  If no test is satisfied, then the statements after `ELSE` are executed.  In any case, execution proceeds after `FI`.
 
-The `test`s are Boolean expressions using `AND` and `OR`.  Terms may be state bits or relations (IS or IS, ISNT or NE.
+The `test`s are Boolean expressions using `AND` and `OR`.  Terms may be state bits or relations (IS or IS, ISNT or NE, LT, GE ...).
 
 There is no need to have any `ELIF`s, nor an `ELSE`. `THEN` is always required after `IF` or `ELIF`, but it is possible to have something like
 `IF test THEN ELSE statements FI`
 to do something only if a given condition is false.
 
-`IF` statements may be nested.  This makes it easy to perform complex tests.  As an example, here is the logic for the `MEND` verb in _Bobajob Street_:
+`IF` statements may be nested.  This makes it easy to perform complex tests.  As an example, here is the complete logic for the `MEND` verb in _Bobajob Street_:
 
 ```
 IF VERB IS VB_mend THEN
@@ -61,7 +61,7 @@ IF VERB IS VB_mend THEN
     FI
 FI
 ```
-Note there is no penalty incurred by using `IF pipe_unmended THEN`, as the test for a state bit being unset takes the same number of cycles as the test for it being unset; the compiler is smart enough to avoid performing an explicit inversion, instead using the appropriate conditional branch for the actual test being performed.  The compiler even effectively automatically creates the symbol `pipe_unmended` based on the existence of a symbol `pipe_mended`: it knows there is no such symbol but this one contains the letters `un`, so it strips out the `un`, looks for a symbol `pipe_mended` and tests for that being clear.
+Note there is no penalty incurred by using `IF pipe_unmended THEN`, as the test for a state bit being unset takes the same number of cycles as the test for it being unset; the compiler is smart enough to avoid performing an explicit inversion, instead using the appropriate conditional branch for the actual test being performed.  Thanks to a sprinkling of syntactic sugar, the compiler even effectively automatically creates the symbol `pipe_unmended` based on the existence of a symbol `pipe_mended`: it knows there is no such symbol but this one contains the letters `un`, so it strips out the `un`, looks for a symbol `pipe_mended` referring to a game state bit, and tests instead for that being clear.
 
 ## BOOLEAN EXPRESSIONS
 
@@ -69,15 +69,21 @@ Note there is no penalty incurred by using `IF pipe_unmended THEN`, as the test 
 
 The following double-ended numeric relations are supported: Equality (`IS` or `EQ`), Inequality (`ISNT` or `NE`), Greater than or Equal to (`GE`), Less Than (`LT`), Less than or Equal to (`LE`), Greater Than (`GT`) and is a Multiple Of (`MULTOF`).
 
-The following single-ended numeric relations are supported: Zero (`ZERO`), Not Zero (`NZ`), Negative (`NEG`), Positive Or Zero (`POZ` -- note the spelling; it's intentional, to avoid you being caught out if it were spelt POS).
+The following single-ended numeric relations are supported: Zero (`ZERO`), Not Zero (`NZ`), Negative (`NEG`), Positive Or Zero (`POZ` -- note the spelling; it's intentional, to avoid you being caught out if it were spelt POS.  If you need to check something is positive and not-zero, use `var GE 1` in preference to `var GT 0`).
 
 The following functions return a Boolean value based on a supplied numeric value:
 
-`CARRYING num_expr`
+`CARRYING num_expr` -- TRUE if the object is carried and identified.
+
+`NOCARRY num_expr` -- TRUE if the object is not carried, or was picked up in the dark and so unidentified.
+
+`AVAIL num_expr` -- TRUE if the object is carried or present in the room.
 
 ### PROCESSOR FLAGS
 
-You can test the status of the processor carry and overflow flags with `CFLAG` / `NCFLAG` and `VFLAG` / `NVFLAG`.
+You can test the status of the processor carry and overflow flags with `CFLAG` / `NCFLAG` and `VFLAG` / `NVFLAG`, but these are subject to change and must be tested before any operation is performed which may change them.  Typically these flags would be used to return information from a `PROC`edure.
+
+Due to the 6502's internal architecture, _setting_ VFLAG is more expensive  (3 bytes, 4 cycles)  than clearing it  (1 byte, 2 cycles).
 
 ## ASSIGNMENT STATEMENTS
 
@@ -154,6 +160,8 @@ After a variable assignment, `_` is the value stored.
 
 You can't assign to `_`  (at least, not explicitly; you are in effect _always_ assigning a value to `_` _implicitly_).  
 
+After a test for `num1 GT num2` or `num1 LE num2`, `_` will contain the _right-hand_ operand!  Due to the 6502's internal architecture, which only provides tests for "strictly less than" and "greater or equal", these operations are actually implemented by reversing the operands to `LT` and `GE` respectively.
+
 ### `LIGHT` AND DIRECTIONS
 
 If you need to change the light status or exit destinations, you should do so before the description is displayed.  (But setting `LIGHT := 1` after the description has been displayed forces objects picked up to be identifiable immediately.)
@@ -188,4 +196,80 @@ Evaluates `num_expr` and moves that numbered object to the current room.
 ### MINUSMB num_expr : Minus MayBe
 
 Evaluates `num_expr` and if bit 7 is set  (i.e. representing a negative number if treated as a signed value)  displays a `-` sign, followed by the twos complement of `num_expr`; otherwise, displays `num_expr`.  Leaves the cursor in place after the last digit (like ; in BASIC).
+
+# PROCEDURES
+
+A procedure is a named block of statements which can be called up anywhere in a program with a single statement.  A procedure definition begins with a `DEFPROC` statement and ends with `ENDPROC`:
+
+```
+DEFPROCwibble
+    SAY "WIBBLE"
+ENDPROC
+```
+
+Note that only one `ENDPROC` is allowed!  If you need to return from a procedure early,
+especially within an IF ... FI structure, and are sure this will result in cleaner code
+and not a horrible mess that will be impossible to debug in future, you can use `EXIT`.
+
+A procedure can be called using `PROC` and its name:
+
+```
+    IF VERB IS VB_wibble THEN
+        PROCwibble
+    FI
+```
+
+A procedure may optionally take a single, numeric parameter; which is then accessible through the `_` special variable:
+
+```
+DEFPROCmove_ghost
+    gn := _
+    REM gn is number of ghost to be moved
+    ...
+ENDPROC
+
+...
+
+PROCmove_ghost 12
+PROCmove_ghost 13
+```
+
+# FUNCTIONS
+
+Functions are similar to procedures, but return a numeric value and are called as part
+of an expression, rather than a statement in their own right.  A function definition
+begins with `DEFFN` and ends with `RETURN value`:
+
+```
+DEFFNinvis
+    ans := 0
+    IF ROOM IS 27 AND CARRYING OB_hat THEN
+        ans := 128
+    FI
+RETURN ans
+```
+
+An early return from a function can be effected, if you really must, with `ERET value`:
+
+```
+DEF FNscore
+    sc := 0
+    IF ERROR IS 10 THEN
+        ERET 0
+    FI
+    REM player is not dead .....
+RETURN sc
+
+A function can be called with `FN`, its name and an optional numeric argument:
+
+```
+IF FNmagic NOUN THEN
+    ...
+FI
+
+Note there are no local variables in functions or procedures; everything all shares
+one big, happy global namespace, for the benefit of the `SAVE` and `RESTORE` built-ins.
+You will need to assign variables for temporary use out of the way of any you are
+using for game state.  (There is nothing to stop you from creating multiple aliases
+for the same location in different places.)
 
